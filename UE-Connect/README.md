@@ -121,3 +121,93 @@ Optional features may later need:
 - **Campus events:** event name, date and time, location, and description.
 - **Notifications:** the user, notification type, message, and whether it has been read.
 - **User settings:** privacy and notification preferences.
+
+## Milestone 2: React UI Prototype
+
+An interactive front-end prototype of UE Connect built with React and Vite. It follows the wireframes above and uses mock data and React state. There is no backend, database, or real login yet, so changes reset when the page is reloaded.
+
+### Live Prototype URL
+
+**https://ez4b.github.io/CS499/**
+
+### Setup & Run Instructions
+
+Requirements: Node.js 20.19+ or 22.12+ (required by Vite 8) and npm.
+
+```bash
+git clone https://github.com/ez4b/CS499.git
+cd CS499/UE-Connect/client
+npm install
+npm run dev
+```
+
+Then open the local URL Vite prints (http://localhost:5173/CS499/).
+
+Other commands (run inside `UE-Connect/client`):
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the production version into `dist/` |
+| `npm run preview` | Serves the production build locally |
+| `npm run lint` | Checks the code with oxlint |
+| `npm run deploy` | Builds the app and publishes `dist/` to the `gh-pages` branch |
+
+### What the prototype can do
+
+- **Home:** search the feed and filter by All / Activities / Events. Click a card to see its details.
+- **Activity Details:** join or leave an activity. The count updates (for example 3/8 → 4/8) and you appear in the attendee list. Full activities can't be joined, and you can't join the same one twice. **Message Host** opens a direct chat.
+- **Create:** a form with validation (required fields, no past dates, a group size from 2 to 50). New activities show up on Home, in Explore, and under My Activities → Hosting.
+- **Explore:** Activities tab with search and category filters, Events tab with sample campus events, and a Map tab. Clicking a campus location on the map lists what is happening there.
+- **My Activities:** Hosting, Joined, and Past tabs. Hosts can view participants, edit an activity, or cancel it. Canceled activities move to Past.
+- **Messages:** open a conversation, send a message, or start a new direct message.
+- **Profile:** Edit Profile (name, class year, bio, interests), Privacy Settings, and Notification Settings, all with working toggles.
+
+### Component Overview
+
+```
+client/src/
+├── App.jsx              Shared state, navigation, and which view to show
+├── main.jsx             Entry point
+├── styles.css           All styles (purple/white theme, responsive layout)
+├── data/mockData.js     Structured mock data (see below)
+├── hooks/
+│   ├── useActivities.js     Activity state + join, leave, create, edit, cancel
+│   └── useConversations.js  Conversation state + send message, start a direct message
+├── utils/helpers.js     Date/time formatting, search matching, spot counts
+├── components/          Reusable pieces
+│   ├── Navbar.jsx           Top bar on desktop, bottom tab bar on phones
+│   ├── ActivityCard.jsx     Activity summary card (used on Home, Explore, Map, My Activities)
+│   ├── EventCard.jsx        Campus event card
+│   ├── EventDetails.jsx     Event dialog contents with an "Interested" button
+│   ├── ActivityForm.jsx     Create/Edit form with validation
+│   ├── FormField.jsx        Label + input + error/hint wrapper
+│   ├── SearchBar.jsx        Search input with a clear button
+│   ├── FilterChips.jsx      Pill buttons (single select or multi-select)
+│   ├── Tabs.jsx             Segmented tabs (Explore, My Activities)
+│   ├── CampusMap.jsx        Simple CSS campus map with clickable pins
+│   ├── ConversationList.jsx / ChatWindow.jsx   Messages UI
+│   ├── Toggle.jsx / SettingsList.jsx           Switches and grouped settings
+│   ├── Avatar.jsx, PageHeader.jsx, MenuLink.jsx, EmptyState.jsx
+│   └── Modal.jsx, Toast.jsx                    Dialogs and confirmation messages
+└── views/               One file per screen
+    ├── Home.jsx, Explore.jsx, ActivityDetails.jsx
+    ├── CreateActivity.jsx, EditActivity.jsx, MyActivities.jsx
+    ├── Messages.jsx, Profile.jsx, EditProfile.jsx
+    └── PrivacySettings.jsx, NotificationSettings.jsx
+```
+
+`App.jsx` keeps the state that several screens share (activities, conversations, profile, and settings) and passes data and handler functions down as props. Navigation uses React state: the five main tabs plus a small history list for the **Back** buttons. React Router isn't needed at this stage.
+
+### Mock Data Structure
+
+All mock data is in `src/data/mockData.js` and follows the data requirements from Milestone 1:
+
+- **users:** `{ id, name, email, classYear, bio, interests[] }`. `CURRENT_USER_ID` marks the logged-in student.
+- **interestOptions / activityCategories / classYears:** lists used by the forms and filters.
+- **activities:** `{ id, title, category, date, time, location, description, hostId, participantIds[], maxParticipants, status }`. Participants are stored as user ids, and the host counts toward the limit. `status` is `active` or `canceled`.
+- **campusEvents:** `{ id, title, date, time, location, organizer, description }`. These are sample events for the prototype, not real UE events.
+- **campusLocations:** `{ id, name, x, y }`, where x and y are positions on the simplified map.
+- **conversations:** `{ id, type: 'group' | 'direct', name, activityId?, memberIds[], messages: [{ id, senderId, text, time }] }`
+- **privacyOptions / notificationOptions:** the settings shown on each settings page, with their default values.
+
+Mock dates are set relative to today, so the sample activities always appear upcoming. Lists are rendered with `.map()` and `.filter()` using each item's `id` as the React `key`.
