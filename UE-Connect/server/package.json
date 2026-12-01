@@ -1,0 +1,22 @@
+{
+  "name": "ue-connect-server",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "db:init": "node --disable-warning=ExperimentalWarning scripts/init-db.js",
+    "db:reset": "node --disable-warning=ExperimentalWarning scripts/init-db.js --reset",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\""
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0"
+  },
+  "type": "module",
+  "private": true,
+  "description": "Express + SQLite API for UE Connect",
+  "engines": {
+    "node": ">=22.13"
+  }
+}

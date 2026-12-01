@@ -52,21 +52,30 @@ function ActivityForm({ initialValues, minParticipants = 1, submitLabel, onSubmi
       : EMPTY_FORM,
   )
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
 
   function handleChange(event) {
     const { name, value } = event.target
     setValues((current) => ({ ...current, [name]: value }))
     // Clear the error for a field as soon as the user edits it.
     if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }))
+    if (formError) setFormError('')
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    setFormError('')
     const newErrors = validate(values, minParticipants)
     setErrors(newErrors)
-    if (Object.keys(newErrors).length > 0) return
+    if (Object.keys(newErrors).length > 0) {
+      setFormError('Please fix the highlighted fields.')
+      return
+    }
 
-    onSubmit({
+    // onSubmit saves to the API and returns { ok, error, details }.
+    setSubmitting(true)
+    const result = await onSubmit({
       title: values.title.trim(),
       category: values.category,
       date: values.date,
@@ -75,6 +84,14 @@ function ActivityForm({ initialValues, minParticipants = 1, submitLabel, onSubmi
       maxParticipants: Number(values.maxParticipants),
       description: values.description.trim(),
     })
+    setSubmitting(false)
+
+    if (result && !result.ok) {
+      // Keep what the user typed and show the server's message and field errors.
+      setFormError(result.error)
+      if (result.details) setErrors(result.details)
+      return
+    }
 
     // Creating: clear the form for the next activity. Editing: the parent closes the form.
     if (!initialValues) setValues(EMPTY_FORM)
@@ -82,6 +99,12 @@ function ActivityForm({ initialValues, minParticipants = 1, submitLabel, onSubmi
 
   return (
     <form className="card form" onSubmit={handleSubmit} noValidate>
+      {formError && (
+        <p className="alert alert-danger" role="alert">
+          {formError}
+        </p>
+      )}
+
       <FormField id="title" label="Title" error={errors.title}>
         <input
           id="title"
@@ -171,12 +194,12 @@ function ActivityForm({ initialValues, minParticipants = 1, submitLabel, onSubmi
 
       <div className="form-actions">
         {onCancel && (
-          <button type="button" className="button button-outline" onClick={onCancel}>
+          <button type="button" className="button button-outline" onClick={onCancel} disabled={submitting}>
             Cancel
           </button>
         )}
-        <button type="submit" className="button">
-          {submitLabel}
+        <button type="submit" className="button" disabled={submitting}>
+          {submitting ? 'Saving...' : submitLabel}
         </button>
       </div>
     </form>

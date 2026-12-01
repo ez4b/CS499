@@ -6,9 +6,12 @@ import PageHeader from '../components/PageHeader.jsx'
 function CreateActivity({ onCreate, onOpenActivity }) {
   const [lastCreated, setLastCreated] = useState(null)
 
-  function handleSubmit(formValues) {
-    const newActivity = onCreate(formValues)
-    setLastCreated(newActivity)
+  // Returns the result so ActivityForm knows whether to clear itself or show errors.
+  async function handleSubmit(formValues) {
+    setLastCreated(null)
+    const result = await onCreate(formValues)
+    if (result.ok) setLastCreated(result.activity)
+    return result
   }
 
   return (

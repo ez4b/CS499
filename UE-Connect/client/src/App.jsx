@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import DataModeBanner from './components/DataModeBanner.jsx'
 import EventDetails from './components/EventDetails.jsx'
 import Modal from './components/Modal.jsx'
 import Navbar from './components/Navbar.jsx'
@@ -13,7 +14,7 @@ import {
 } from './data/mockData.js'
 import useActivities from './hooks/useActivities.js'
 import useConversations from './hooks/useConversations.js'
-import { getSpots, groupMyActivities } from './utils/helpers.js'
+import { groupMyActivities } from './utils/helpers.js'
 import ActivityDetails from './views/ActivityDetails.jsx'
 import CreateActivity from './views/CreateActivity.jsx'
 import EditActivity from './views/EditActivity.jsx'
@@ -71,42 +72,62 @@ function App() {
   const [interestedEventIds, setInterestedEventIds] = useState([])
   const [notice, setNotice] = useState(null)
 
-  const { activities, joinActivity, leaveActivity, createActivity, editActivity, cancelActivity } =
-    useActivities(CURRENT_USER_ID)
+  // Activities come from the Express/SQLite API (or mock data in demo mode).
+  const {
+    activities,
+    people,
+    status: activitiesStatus,
+    error: activitiesError,
+    pendingId,
+    reloadActivities,
+    refreshActivity,
+    joinActivity,
+    leaveActivity,
+    createActivity,
+    editActivity,
+    cancelActivity,
+  } = useActivities(CURRENT_USER_ID)
   const { conversations, sendMessage, openDirectConversation } = useConversations(CURRENT_USER_ID)
 
   // The current user's info comes from `profile` so edits show up everywhere.
+  // Other students come from the API responses, then the mock list.
   function getUser(id) {
-    return id === CURRENT_USER_ID ? profile : usersById[id]
+    if (id === CURRENT_USER_ID) return profile
+    return people[id] || usersById[id] || { id, name: 'UE Student', classYear: '' }
   }
 
-  function showNotice(text) {
-    setNotice({ id: Date.now(), text })
+  function showNotice(text, type = 'success') {
+    setNotice({ id: Date.now(), text, type })
   }
   const hideNotice = useCallback(() => setNotice(null), [])
   const closeEvent = useCallback(() => setSelectedEventId(null), [])
 
   // ---------- Activity actions ----------
+  // Each action waits for the API, then shows a success or error message.
   function openActivity(activityId) {
     setSelectedActivityId(activityId)
     goTo('activityDetails')
+    refreshActivity(activityId) // get the latest details from the server
   }
 
-  function handleJoin(activity) {
-    if (getSpots(activity).left === 0) return
-    joinActivity(activity.id)
-    showNotice(`You joined ${activity.title}`)
+  async function handleJoin(activity) {
+    const result = await joinActivity(activity.id)
+    if (result.ok) showNotice(`You joined ${activity.title}`)
+    else showNotice(result.error, 'error')
   }
 
-  function handleLeave(activity) {
-    leaveActivity(activity.id)
-    showNotice(`You left ${activity.title}`)
+  async function handleLeave(activity) {
+    const result = await leaveActivity(activity.id)
+    if (result.ok) showNotice(`You left ${activity.title}`)
+    else showNotice(result.error, 'error')
   }
 
-  function handleCreate(formValues) {
-    const newActivity = createActivity(formValues)
-    showNotice(`${newActivity.title} was posted`)
-    return newActivity
+  // Returns the result so the form can show field errors from the server.
+  async function handleCreate(formValues) {
+    const result = await createActivity(formValues)
+    if (result.ok) showNotice(`${result.activity.title} was posted`)
+    else showNotice(result.error, 'error')
+    return result
   }
 
   function startEditing(activityId) {
@@ -114,19 +135,25 @@ function App() {
     goTo('editActivity')
   }
 
-  function handleSaveEdit(activityId, formValues) {
-    editActivity(activityId, formValues)
-    showNotice('Activity updated')
-    goBack()
+  async function handleSaveEdit(activityId, formValues) {
+    const result = await editActivity(activityId, formValues)
+    if (result.ok) {
+      showNotice('Activity updated')
+      goBack()
+    } else {
+      showNotice(result.error, 'error')
+    }
+    return result
   }
 
-  function handleCancelActivity(activity) {
+  async function handleCancelActivity(activity) {
     const confirmed = window.confirm(
       `Cancel "${activity.title}"? Everyone who joined will see it as canceled.`,
     )
     if (!confirmed) return
-    cancelActivity(activity.id)
-    showNotice(`${activity.title} was canceled`)
+    const result = await cancelActivity(activity.id)
+    if (result.ok) showNotice(`${activity.title} was canceled`)
+    else showNotice(result.error, 'error')
   }
 
   // ---------- Messaging ----------
@@ -171,6 +198,9 @@ function App() {
     interestedEventIds,
     onOpenActivity: openActivity,
     onOpenEvent: setSelectedEventId,
+    loadStatus: activitiesStatus,
+    loadError: activitiesError,
+    onRetry: reloadActivities,
   }
 
   function renderView() {
@@ -185,6 +215,8 @@ function App() {
         return (
           <ActivityDetails
             activity={selectedActivity}
+            isLoading={activitiesStatus === 'loading'}
+            isBusy={pendingId === selectedActivityId}
             currentUserId={CURRENT_USER_ID}
             getUser={getUser}
             onBack={goBack}
@@ -229,6 +261,10 @@ function App() {
             activeTab={myActivitiesTab}
             onTabChange={setMyActivitiesTab}
             activities={activities}
+            loadStatus={activitiesStatus}
+            loadError={activitiesError}
+            onRetry={reloadActivities}
+            pendingId={pendingId}
             currentUserId={CURRENT_USER_ID}
             getUser={getUser}
             onOpenActivity={openActivity}
@@ -254,7 +290,10 @@ function App() {
   return (
     <div className="app">
       <Navbar activeTab={activeTab} onNavigate={switchTab} />
-      <main className="main">{renderView()}</main>
+      <main className="main">
+        <DataModeBanner />
+        {renderView()}
+      </main>
 
       {selectedEvent && (
         <Modal title={selectedEvent.title} onClose={closeEvent}>
@@ -266,7 +305,9 @@ function App() {
         </Modal>
       )}
 
-      {notice && <Toast key={notice.id} message={notice.text} onClose={hideNotice} />}
+      {notice && (
+        <Toast key={notice.id} message={notice.text} type={notice.type} onClose={hideNotice} />
+      )}
     </div>
   )
 }

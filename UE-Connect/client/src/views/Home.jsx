@@ -3,6 +3,7 @@ import ActivityCard from '../components/ActivityCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import EventCard from '../components/EventCard.jsx'
 import FilterChips from '../components/FilterChips.jsx'
+import LoadStatus from '../components/LoadStatus.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import { isPast, matchesSearch, sortByDate } from '../utils/helpers.js'
@@ -10,7 +11,18 @@ import { isPast, matchesSearch, sortByDate } from '../utils/helpers.js'
 const FEED_FILTERS = ['All', 'Activities', 'Events']
 
 // Home feed: upcoming activities and campus events in one list, soonest first.
-function Home({ activities, events, currentUser, getUser, interestedEventIds, onOpenActivity, onOpenEvent }) {
+function Home({
+  activities,
+  events,
+  currentUser,
+  getUser,
+  interestedEventIds,
+  onOpenActivity,
+  onOpenEvent,
+  loadStatus,
+  loadError,
+  onRetry,
+}) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
 
@@ -43,31 +55,33 @@ function Home({ activities, events, currentUser, getUser, interestedEventIds, on
 
       <h2 className="section-heading">For You</h2>
 
-      {feed.length === 0 ? (
-        <EmptyState title="Nothing matches your search" message="Try a different word or filter." />
-      ) : (
-        <div className="card-grid">
-          {feed.map((item) =>
-            item.kind === 'activity' ? (
-              <ActivityCard
-                key={item.id}
-                activity={item}
-                host={getUser(item.hostId)}
-                currentUserId={currentUser.id}
-                highlight={currentUser.interests.includes(item.category)}
-                onOpen={onOpenActivity}
-              />
-            ) : (
-              <EventCard
-                key={item.id}
-                event={item}
-                isInterested={interestedEventIds.includes(item.id)}
-                onOpen={onOpenEvent}
-              />
-            ),
-          )}
-        </div>
-      )}
+      <LoadStatus status={loadStatus} error={loadError} onRetry={onRetry}>
+        {feed.length === 0 ? (
+          <EmptyState title="Nothing matches your search" message="Try a different word or filter." />
+        ) : (
+          <div className="card-grid">
+            {feed.map((item) =>
+              item.kind === 'activity' ? (
+                <ActivityCard
+                  key={`activity-${item.id}`}
+                  activity={item}
+                  host={getUser(item.hostId)}
+                  currentUserId={currentUser.id}
+                  highlight={currentUser.interests.includes(item.category)}
+                  onOpen={onOpenActivity}
+                />
+              ) : (
+                <EventCard
+                  key={`event-${item.id}`}
+                  event={item}
+                  isInterested={interestedEventIds.includes(item.id)}
+                  onOpen={onOpenEvent}
+                />
+              ),
+            )}
+          </div>
+        )}
+      </LoadStatus>
 
       <p className="hint-text">Tap any card to view details.</p>
     </div>

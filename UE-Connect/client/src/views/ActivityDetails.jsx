@@ -7,6 +7,8 @@ import { formatDate, formatTime, getSpots, isPast, shortName } from '../utils/he
 // If the current user is the host, Edit and Cancel are shown instead.
 function ActivityDetails({
   activity,
+  isLoading,
+  isBusy,
   currentUserId,
   getUser,
   onBack,
@@ -16,6 +18,18 @@ function ActivityDetails({
   onEdit,
   onCancel,
 }) {
+  if (!activity && isLoading) {
+    return (
+      <div className="view view-narrow">
+        <PageHeader title="Activity Details" onBack={onBack} />
+        <div className="load-status" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <p className="muted">Loading activity...</p>
+        </div>
+      </div>
+    )
+  }
+
   if (!activity) {
     return (
       <div className="view">
@@ -46,18 +60,18 @@ function ActivityDetails({
   } else if (isHost) {
     mainAction = (
       <div className="button-row">
-        <button type="button" className="button" onClick={() => onEdit(activity.id)}>
+        <button type="button" className="button" onClick={() => onEdit(activity.id)} disabled={isBusy}>
           Edit Activity
         </button>
-        <button type="button" className="button button-danger" onClick={() => onCancel(activity)}>
-          Cancel Activity
+        <button type="button" className="button button-danger" onClick={() => onCancel(activity)} disabled={isBusy}>
+          {isBusy ? 'Canceling...' : 'Cancel Activity'}
         </button>
       </div>
     )
   } else if (isJoined) {
     mainAction = (
-      <button type="button" className="button button-outline full-width" onClick={() => onLeave(activity)}>
-        Leave Activity
+      <button type="button" className="button button-outline full-width" onClick={() => onLeave(activity)} disabled={isBusy}>
+        {isBusy ? 'Leaving...' : 'Leave Activity'}
       </button>
     )
   } else if (left === 0) {
@@ -68,8 +82,8 @@ function ActivityDetails({
     )
   } else {
     mainAction = (
-      <button type="button" className="button full-width" onClick={() => onJoin(activity)}>
-        Join Activity
+      <button type="button" className="button full-width" onClick={() => onJoin(activity)} disabled={isBusy}>
+        {isBusy ? 'Joining...' : 'Join Activity'}
       </button>
     )
   }

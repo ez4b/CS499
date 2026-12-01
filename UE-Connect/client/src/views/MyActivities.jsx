@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActivityCard from '../components/ActivityCard.jsx'
 import Avatar from '../components/Avatar.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import LoadStatus from '../components/LoadStatus.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import Tabs from '../components/Tabs.jsx'
 import { groupMyActivities, shortName } from '../utils/helpers.js'
@@ -11,6 +12,10 @@ function MyActivities({
   activeTab,
   onTabChange,
   activities,
+  loadStatus,
+  loadError,
+  onRetry,
+  pendingId,
   currentUserId,
   getUser,
   onOpenActivity,
@@ -46,6 +51,7 @@ function MyActivities({
 
   function hostActions(activity) {
     const showingParticipants = openParticipantsId === activity.id
+    const busy = pendingId === activity.id
     return (
       <>
         <div className="button-row">
@@ -56,15 +62,16 @@ function MyActivities({
           >
             {showingParticipants ? 'Hide Participants' : `View Participants (${activity.participantIds.length})`}
           </button>
-          <button type="button" className="button button-small" onClick={() => onEditActivity(activity.id)}>
+          <button type="button" className="button button-small" onClick={() => onEditActivity(activity.id)} disabled={busy}>
             Edit
           </button>
           <button
             type="button"
             className="button button-small button-danger"
             onClick={() => onCancelActivity(activity)}
+            disabled={busy}
           >
-            Cancel
+            {busy ? 'Canceling...' : 'Cancel'}
           </button>
         </div>
         {showingParticipants && (
@@ -92,8 +99,9 @@ function MyActivities({
         type="button"
         className="button button-small button-outline"
         onClick={() => onLeaveActivity(activity)}
+        disabled={pendingId === activity.id}
       >
-        Leave Activity
+        {pendingId === activity.id ? 'Leaving...' : 'Leave Activity'}
       </button>
     )
   }
@@ -114,13 +122,15 @@ function MyActivities({
       <PageHeader title="My Activities" subtitle="Hosting • Joined • Past" onBack={onBack} />
       <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
 
-      {current.items.length === 0 ? (
-        <EmptyState title="Nothing here yet" message={current.empty} />
-      ) : (
-        <div className="card-grid">
-          {current.items.map((activity) => renderCard(activity, current.actions(activity)))}
-        </div>
-      )}
+      <LoadStatus status={loadStatus} error={loadError} onRetry={onRetry}>
+        {current.items.length === 0 ? (
+          <EmptyState title="Nothing here yet" message={current.empty} />
+        ) : (
+          <div className="card-grid">
+            {current.items.map((activity) => renderCard(activity, current.actions(activity)))}
+          </div>
+        )}
+      </LoadStatus>
     </div>
   )
 }

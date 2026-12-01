@@ -1,5 +1,6 @@
-// Mock data for the UE Connect prototype.
-// There is no backend yet, so everything the app shows starts here and is
+// Mock data for the UE Connect prototype (used in demo mode).
+// When the Express API is running, activities come from SQLite instead.
+// Without it (e.g. on GitHub Pages) everything the app shows starts here and is
 // then copied into React state (see App.jsx and the hooks folder).
 //
 // The structure follows the data requirements from Milestone 1:
@@ -9,7 +10,7 @@
 import { daysFromToday } from '../utils/helpers.js'
 
 // The student who is "logged in" to the prototype.
-export const CURRENT_USER_ID = 'u1'
+export const CURRENT_USER_ID = 1
 
 export const interestOptions = ['Study', 'Sports', 'Food', 'Gaming', 'Fitness', 'Events']
 
@@ -19,7 +20,7 @@ export const classYears = ['First-year', 'Sophomore', 'Junior', 'Senior', 'Gradu
 
 export const users = [
   {
-    id: 'u1',
+    id: 1,
     name: 'Bakhrom N.',
     email: 'bn000@evansville.edu',
     classYear: 'Senior',
@@ -27,7 +28,7 @@ export const users = [
     interests: ['Study', 'Sports', 'Fitness'],
   },
   {
-    id: 'u2',
+    id: 2,
     name: 'Alex Johnson',
     email: 'aj001@evansville.edu',
     classYear: 'Junior',
@@ -35,7 +36,7 @@ export const users = [
     interests: ['Sports', 'Fitness'],
   },
   {
-    id: 'u3',
+    id: 3,
     name: 'Emma Rodriguez',
     email: 'er002@evansville.edu',
     classYear: 'Sophomore',
@@ -43,7 +44,7 @@ export const users = [
     interests: ['Study', 'Food'],
   },
   {
-    id: 'u4',
+    id: 4,
     name: 'Tyler Morgan',
     email: 'tm003@evansville.edu',
     classYear: 'Junior',
@@ -51,7 +52,7 @@ export const users = [
     interests: ['Sports', 'Gaming'],
   },
   {
-    id: 'u5',
+    id: 5,
     name: 'Maya Patel',
     email: 'mp004@evansville.edu',
     classYear: 'First-year',
@@ -59,7 +60,7 @@ export const users = [
     interests: ['Food', 'Events', 'Study'],
   },
   {
-    id: 'u6',
+    id: 6,
     name: 'Jordan Lee',
     email: 'jl005@evansville.edu',
     classYear: 'Senior',
@@ -67,7 +68,7 @@ export const users = [
     interests: ['Fitness', 'Study'],
   },
   {
-    id: 'u7',
+    id: 7,
     name: 'Sophia Chen',
     email: 'sc006@evansville.edu',
     classYear: 'Sophomore',
@@ -75,7 +76,7 @@ export const users = [
     interests: ['Sports', 'Food'],
   },
   {
-    id: 'u8',
+    id: 8,
     name: 'Marcus Williams',
     email: 'mw007@evansville.edu',
     classYear: 'Junior',
@@ -83,7 +84,7 @@ export const users = [
     interests: ['Gaming', 'Sports'],
   },
   {
-    id: 'u9',
+    id: 9,
     name: 'Olivia Brooks',
     email: 'ob008@evansville.edu',
     classYear: 'First-year',
@@ -115,8 +116,8 @@ export const activities = [
     time: '19:00',
     location: 'Carson Center',
     description: 'Casual basketball game. All skill levels are welcome.',
-    hostId: 'u2',
-    participantIds: ['u3', 'u4'],
+    hostId: 2,
+    participantIds: [3, 4],
     maxParticipants: 8,
     status: 'active',
   },
@@ -128,8 +129,8 @@ export const activities = [
     time: '20:00',
     location: 'Library',
     description: 'Reviewing for the Calculus II exam on the second floor. Bring your practice problems.',
-    hostId: 'u3',
-    participantIds: ['u5', 'u6'],
+    hostId: 3,
+    participantIds: [5, 6],
     maxParticipants: 6,
     status: 'active',
   },
@@ -141,8 +142,8 @@ export const activities = [
     time: '12:00',
     location: 'E3 Dining',
     description: 'Grabbing lunch between classes. Come say hi!',
-    hostId: 'u5',
-    participantIds: ['u7', 'u2'],
+    hostId: 5,
+    participantIds: [7, 2],
     maxParticipants: 3,
     status: 'active',
   },
@@ -154,8 +155,8 @@ export const activities = [
     time: '17:30',
     location: 'Fitness Center',
     description: 'Upper body day. Happy to spot or show beginners around the equipment.',
-    hostId: 'u6',
-    participantIds: ['u1', 'u8'],
+    hostId: 6,
+    participantIds: [1, 8],
     maxParticipants: 4,
     status: 'active',
   },
@@ -167,8 +168,8 @@ export const activities = [
     time: '07:00',
     location: 'The Oval',
     description: 'Easy 2-3 mile loop around campus. Conversational pace.',
-    hostId: 'u1',
-    participantIds: ['u2', 'u9'],
+    hostId: 1,
+    participantIds: [2, 9],
     maxParticipants: 6,
     status: 'active',
   },
@@ -180,8 +181,8 @@ export const activities = [
     time: '10:00',
     location: 'Library',
     description: 'Quiet homework session. Any class, any major.',
-    hostId: 'u9',
-    participantIds: ['u3'],
+    hostId: 9,
+    participantIds: [3],
     maxParticipants: 4,
     status: 'active',
   },
@@ -193,8 +194,8 @@ export const activities = [
     time: '19:30',
     location: 'Hale Hall',
     description: 'Bringing a Switch and extra controllers to the lounge.',
-    hostId: 'u8',
-    participantIds: ['u4', 'u7', 'u9'],
+    hostId: 8,
+    participantIds: [4, 7, 9],
     maxParticipants: 8,
     status: 'active',
   },
@@ -206,7 +207,7 @@ export const activities = [
     time: '16:00',
     location: 'The Oval',
     description: 'Throwing a frisbee around, maybe a short game if enough people come.',
-    hostId: 'u7',
+    hostId: 7,
     participantIds: [],
     maxParticipants: 10,
     status: 'active',
@@ -220,8 +221,8 @@ export const activities = [
     time: '16:30',
     location: 'The Oval',
     description: 'Small-sided game, 5v5.',
-    hostId: 'u1',
-    participantIds: ['u2', 'u4', 'u8'],
+    hostId: 1,
+    participantIds: [2, 4, 8],
     maxParticipants: 10,
     status: 'active',
   },
@@ -233,8 +234,8 @@ export const activities = [
     time: '18:00',
     location: 'E3 Dining',
     description: 'Dinner after the late lab.',
-    hostId: 'u3',
-    participantIds: ['u1', 'u5'],
+    hostId: 3,
+    participantIds: [1, 5],
     maxParticipants: 6,
     status: 'active',
   },
@@ -288,32 +289,32 @@ export const conversations = [
     type: 'group',
     name: 'Basketball Group',
     activityId: 'a1',
-    memberIds: ['u1', 'u2', 'u3', 'u4'],
+    memberIds: [1, 2, 3, 4],
     messages: [
-      { id: 'm1', senderId: 'u2', text: "Who's in for tonight?", time: '3:58 PM' },
-      { id: 'm2', senderId: 'u3', text: "I'll be there!", time: '4:05 PM' },
-      { id: 'm3', senderId: 'u2', text: 'Still good for 7?', time: '4:20 PM' },
+      { id: 'm1', senderId: 2, text: "Who's in for tonight?", time: '3:58 PM' },
+      { id: 'm2', senderId: 3, text: "I'll be there!", time: '4:05 PM' },
+      { id: 'm3', senderId: 2, text: 'Still good for 7?', time: '4:20 PM' },
     ],
   },
   {
     id: 'c2',
     type: 'direct',
     name: 'Emma R.',
-    memberIds: ['u1', 'u3'],
+    memberIds: [1, 3],
     messages: [
-      { id: 'm4', senderId: 'u3', text: 'Hey! Are you coming to the study group tonight?', time: '1:50 PM' },
-      { id: 'm5', senderId: 'u1', text: 'Maybe, I have a lab until 7.', time: '2:02 PM' },
-      { id: 'm6', senderId: 'u3', text: 'I can join the study group.', time: '2:11 PM' },
+      { id: 'm4', senderId: 3, text: 'Hey! Are you coming to the study group tonight?', time: '1:50 PM' },
+      { id: 'm5', senderId: 1, text: 'Maybe, I have a lab until 7.', time: '2:02 PM' },
+      { id: 'm6', senderId: 3, text: 'I can join the study group.', time: '2:11 PM' },
     ],
   },
   {
     id: 'c3',
     type: 'direct',
     name: 'Tyler M.',
-    memberIds: ['u1', 'u4'],
+    memberIds: [1, 4],
     messages: [
-      { id: 'm7', senderId: 'u1', text: 'Want to play basketball later this week?', time: 'Yesterday' },
-      { id: 'm8', senderId: 'u4', text: 'Sounds good!', time: 'Yesterday' },
+      { id: 'm7', senderId: 1, text: 'Want to play basketball later this week?', time: 'Yesterday' },
+      { id: 'm8', senderId: 4, text: 'Sounds good!', time: 'Yesterday' },
     ],
   },
 ]

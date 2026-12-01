@@ -4,6 +4,7 @@ import CampusMap from '../components/CampusMap.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import EventCard from '../components/EventCard.jsx'
 import FilterChips from '../components/FilterChips.jsx'
+import LoadStatus from '../components/LoadStatus.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import Tabs from '../components/Tabs.jsx'
@@ -27,6 +28,9 @@ function Explore({
   interestedEventIds,
   onOpenActivity,
   onOpenEvent,
+  loadStatus,
+  loadError,
+  onRetry,
 }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
@@ -92,14 +96,16 @@ function Explore({
               label="Category filter"
             />
           </div>
-          <p className="result-count">
-            {filteredActivities.length} {filteredActivities.length === 1 ? 'activity' : 'activities'}
-          </p>
-          {filteredActivities.length === 0 ? (
-            <EmptyState title="No activities found" message="Try another search or category, or create your own!" />
-          ) : (
-            <div className="card-grid">{filteredActivities.map(renderActivity)}</div>
-          )}
+          <LoadStatus status={loadStatus} error={loadError} onRetry={onRetry}>
+            <p className="result-count">
+              {filteredActivities.length} {filteredActivities.length === 1 ? 'activity' : 'activities'}
+            </p>
+            {filteredActivities.length === 0 ? (
+              <EmptyState title="No activities found" message="Try another search or category, or create your own!" />
+            ) : (
+              <div className="card-grid">{filteredActivities.map(renderActivity)}</div>
+            )}
+          </LoadStatus>
         </>
       )}
 
