@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { shortName } from '../utils/helpers.js'
+import { formatMessageTime, shortName } from '../utils/helpers.js'
 import Avatar from './Avatar.jsx'
 import Icon from './Icon.jsx'
 
 // Messages in one conversation plus the "Message the group" box (Figma: group chat).
-// Messages are prototype-only and kept in React state.
-function ChatWindow({ conversation, currentUserId, getUser, onSend }) {
+// Saved in the messages table when the API is running (React state in demo mode).
+function ChatWindow({ conversation, currentUserId, getUser, onSend, disabledReason }) {
   const [draft, setDraft] = useState('')
   const messagesRef = useRef(null)
   const isGroup = conversation.type === 'group'
@@ -16,11 +16,15 @@ function ChatWindow({ conversation, currentUserId, getUser, onSend }) {
     if (list) list.scrollTop = list.scrollHeight
   }, [conversation.id, conversation.messages.length])
 
-  function handleSubmit(event) {
+  const [sending, setSending] = useState(false)
+
+  async function handleSubmit(event) {
     event.preventDefault()
-    if (!draft.trim()) return
-    onSend(conversation.id, draft.trim())
-    setDraft('')
+    if (!draft.trim() || sending) return
+    setSending(true)
+    const result = await onSend(conversation.id, draft.trim())
+    setSending(false)
+    if (result?.ok !== false) setDraft('') // keep the text if sending failed
   }
 
   return (
@@ -38,7 +42,7 @@ function ChatWindow({ conversation, currentUserId, getUser, onSend }) {
               <div className="message-content">
                 {!isMine && isGroup && <span className="message-sender">{shortName(sender.name)}</span>}
                 <p className="message-bubble">{message.text}</p>
-                <span className="message-time">{message.time}</span>
+                <span className="message-time">{formatMessageTime(message.createdAt)}</span>
               </div>
             </div>
           )
@@ -49,10 +53,12 @@ function ChatWindow({ conversation, currentUserId, getUser, onSend }) {
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={isGroup ? 'Message the group' : `Message ${conversation.name}`}
+          placeholder={disabledReason || (isGroup ? 'Message the group' : `Message ${shortName(conversation.name)}`)}
           aria-label="Message"
+          maxLength={1000}
+          disabled={Boolean(disabledReason)}
         />
-        <button type="submit" className="send-button" disabled={!draft.trim()} aria-label="Send">
+        <button type="submit" className="send-button" disabled={!draft.trim() || sending || Boolean(disabledReason)} aria-label="Send">
           <Icon name="send" size={18} />
         </button>
       </form>

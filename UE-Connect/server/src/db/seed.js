@@ -31,6 +31,48 @@ const activities = [
   { title: 'Dinner at E3', category: 'Food', day: -2, time: '18:00', location: 'E3 Dining', description: 'Dinner after the late lab.', hostId: 4, max: 6, participants: [1, 7] },
 ];
 
+// Interests by user id.
+const interests = {
+  1: ['Basketball', 'Coding', 'Soccer'],
+  2: ['Basketball', 'Fitness', 'Running'],
+  3: ['Basketball', 'Gaming', 'Soccer'],
+  4: ['Study groups', 'Ping pong', 'Food'],
+  5: ['Basketball', 'Ping pong', 'Soccer'],
+  6: ['Gaming', 'Soccer'],
+  7: ['Food', 'Study groups', 'Movies'],
+  8: ['Fitness', 'Movies'],
+  9: ['Running', 'Movies'],
+};
+
+// [requester, addressee, status]
+const connections = [
+  [1, 6, 'accepted'], // Bakhrom and Tyler are connected
+  [7, 1, 'pending'], // Maya sent Bakhrom a request
+  [2, 3, 'accepted'],
+  [4, 7, 'accepted'],
+];
+
+// Group chat for Basketball Night (activity 1) and two direct conversations.
+// minutesAgo keeps the sample times recent.
+const messages = [
+  { sender: 2, activity: 1, body: 'We have the full court from 7. Bring water!', minutesAgo: 240 },
+  { sender: 3, activity: 1, body: 'I can bring an extra ball.', minutesAgo: 230 },
+  { sender: 5, activity: 1, body: 'First time playing here, see you all there', minutesAgo: 225 },
+  { sender: 2, activity: 1, body: 'Welcome! All levels, no pressure.', minutesAgo: 220 },
+  { sender: 4, recipient: 1, body: 'Are you coming to Study Night this weekend?', minutesAgo: 180 },
+  { sender: 1, recipient: 4, body: 'Probably! I have a final on Monday.', minutesAgo: 170 },
+  { sender: 4, recipient: 1, body: 'Nice, I saved you a spot at the table.', minutesAgo: 160 },
+  { sender: 1, recipient: 6, body: 'Up for Smash Bros later this week?', minutesAgo: 1500 },
+  { sender: 6, recipient: 1, body: 'Sounds good!', minutesAgo: 1490 },
+];
+
+// [user, type, message, actor, activity, read, minutesAgo]
+const notifications = [
+  [1, 'connection_request', 'Maya P. sent you a connect request.', 7, null, 0, 60],
+  [1, 'message', 'Emma L. sent you a message.', 4, null, 0, 160],
+  [1, 'connection_accepted', "Tyler K. accepted your request. You're now connected.", 6, null, 1, 2000],
+];
+
 // Inserts the sample data. Only call this on an empty database.
 export function seedDatabase() {
   transaction(() => {
@@ -64,6 +106,41 @@ export function seedDatabase() {
       for (const userId of activity.participants) {
         insertParticipant.run(lastInsertRowid, userId);
       }
+    }
+
+    const insertInterest = db.prepare('INSERT INTO user_interests (user_id, interest) VALUES (?, ?)');
+    for (const [userId, list] of Object.entries(interests)) {
+      for (const interest of list) insertInterest.run(Number(userId), interest);
+    }
+
+    const insertConnection = db.prepare(
+      `INSERT INTO connections (requester_id, addressee_id, status, responded_at)
+       VALUES (?, ?, ?, CASE WHEN ? = 'accepted' THEN datetime('now') END)`,
+    );
+    for (const [requester, addressee, status] of connections) {
+      insertConnection.run(requester, addressee, status, status);
+    }
+
+    const insertMessage = db.prepare(
+      `INSERT INTO messages (sender_id, recipient_id, activity_id, body, created_at)
+       VALUES (?, ?, ?, ?, datetime('now', ?))`,
+    );
+    for (const message of messages) {
+      insertMessage.run(
+        message.sender,
+        message.recipient ?? null,
+        message.activity ?? null,
+        message.body,
+        `-${message.minutesAgo} minutes`,
+      );
+    }
+
+    const insertNotification = db.prepare(
+      `INSERT INTO notifications (user_id, type, message, actor_id, activity_id, is_read, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, datetime('now', ?))`,
+    );
+    for (const [userId, type, text, actor, activity, read, minutesAgo] of notifications) {
+      insertNotification.run(userId, type, text, actor, activity, read, `-${minutesAgo} minutes`);
     }
   });
 }

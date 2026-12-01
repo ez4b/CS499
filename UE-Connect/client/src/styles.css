@@ -262,7 +262,7 @@ button:disabled {
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   align-items: end;
   height: var(--bottom-nav-height);
   padding-bottom: env(safe-area-inset-bottom);
@@ -279,7 +279,7 @@ button:disabled {
   border: none;
   background: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -1320,10 +1320,51 @@ button:disabled {
 }
 
 .notification {
-  display: flex;
-  gap: 12px;
-  padding: 14px 4px;
+  display: grid;
+  gap: 8px;
+  padding: 4px 0;
   border-bottom: 1px solid var(--border);
+}
+
+.notification-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+}
+
+.notification-main:hover {
+  background: var(--purple-50);
+}
+
+.notification.unread .notification-main {
+  background: var(--purple-50);
+}
+
+.notification.unread .notification-text {
+  font-weight: 700;
+}
+
+.notification-text {
+  overflow-wrap: anywhere;
+}
+
+.unread-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.notification-actions {
+  padding: 0 8px 8px 60px;
 }
 
 .notification-body {
@@ -2004,4 +2045,144 @@ button:disabled {
   .page-header h1 {
     font-size: 24px;
   }
+}
+
+/* ---------- Sign in ---------- */
+
+.auth-page {
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px 16px;
+  background: linear-gradient(180deg, var(--purple-50), var(--white) 320px);
+}
+
+.auth-card {
+  display: grid;
+  gap: 16px;
+  width: min(440px, 100%);
+  align-content: start;
+}
+
+.auth-brand {
+  display: grid;
+  gap: 6px;
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+.auth-brand h1 {
+  color: var(--purple);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.auth-switch {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.auth-demo {
+  display: grid;
+  gap: 8px;
+}
+
+.demo-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  text-align: left;
+}
+
+.demo-account:last-child {
+  border-bottom: none;
+}
+
+.demo-account:hover .person-name {
+  color: var(--purple);
+}
+
+.auth-disclaimer {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.auth-disclaimer .icon {
+  margin-top: 2px;
+}
+
+/* ---------- Home ---------- */
+
+.home-hero h1 {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.quick-card {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.quick-card:hover {
+  border-color: var(--purple-200);
+}
+
+.quick-card strong {
+  color: var(--purple);
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.quick-card span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.empty-state .button {
+  margin-top: 10px;
+}
+
+/* ---------- Account ---------- */
+
+.account-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  flex-wrap: wrap;
+}
+
+.profile-connect {
+  display: grid;
+  gap: 10px;
+}
+
+.button-link.small {
+  font-size: 13px;
 }

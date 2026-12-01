@@ -139,3 +139,14 @@ export function timeAgo(timestamp) {
   const days = Math.round(hours / 24)
   return `${days}d ago`
 }
+
+// Message timestamps: "4:20 PM" today, "Yesterday", or "Nov 28".
+export function formatMessageTime(timestamp) {
+  if (!timestamp) return ''
+  const date = new Date(timestamp.includes('T') ? timestamp : `${timestamp.replace(' ', 'T')}Z`)
+  if (Number.isNaN(date.getTime())) return ''
+  const day = toISODate(date)
+  if (day === daysFromToday(0)) return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  if (day === daysFromToday(-1)) return 'Yesterday'
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}

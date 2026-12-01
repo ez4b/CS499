@@ -268,7 +268,7 @@ npm install
 npm run dev               # http://localhost:5173/CS499/
 ```
 
-`client/.env.development` already points the app to `http://localhost:5000/api`. If the server isn't running, the app shows an error with a **Try Again** button. To run the frontend alone with mock data, use `npm run dev:demo`.
+Sign in with a demo account (for example `bn000@evansville.edu`, or tap a name on the sign-in screen). `client/.env.development` already points the app to `http://localhost:5000/api`. If the server isn't running, the app shows an error with a **Try Again** button. To run the frontend alone with mock data, use `npm run dev:demo`.
 
 ### Database commands (run in `server/`)
 
@@ -296,9 +296,9 @@ The database file (`server/data/ue-connect.db`) is created at runtime and is ign
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITE_API_URL` | `http://localhost:5000/api` in dev; empty in production | API base URL. If it's empty, the app uses demo mode with mock data |
-| `VITE_DEMO_USER_ID` | `1` | Student id sent in the `X-Demo-User-Id` header |
+| `VITE_DEMO_USER_ID` | `1` | No longer used. The signed-in student's id is sent instead (see Final Application) |
 
-**Demo user:** there's no login yet. Every request acts as student #1 (Bakhrom N.), identified by the `X-Demo-User-Id` header. **This is not authentication.** Anyone could change the header, so it only stands in for a signed-in student until real UE sign-in is added.
+**Demo user:** at Milestone 3 there was no login, and every request acted as student #1 (Bakhrom N.), identified by the `X-Demo-User-Id` header. The final version adds demo sign-in, which sets this header to the signed-in student. **This is not authentication.** Anyone could change the header, so it only stands in for a signed-in student until real UE sign-in is added.
 
 ### API Endpoints
 
@@ -452,59 +452,100 @@ The production build has no `VITE_API_URL`, so the live site runs in demo mode. 
 
 - **The backend isn't hosted.** The database-backed version runs locally, and the GitHub Pages site uses demo mode.
 - **No real login.** The app acts as a fixed demo student (`X-Demo-User-Id`), and nothing is secured.
-- **Only activities use the database.** Connections, messages, notifications, profile edits, campus events, the map, and the settings are still prototype features using mock data and React state.
+- **Only activities used the database at the end of Milestone 3.** Accounts, profiles, settings, connections, messages, and notifications were added to the database afterwards (see [Final Application](#final-application-complete-ue-connect)).
 - **Fixed sample dates.** Seed dates are set when the database is created, so they become "past" over time. `npm run db:reset` refreshes them.
 - **Server time zone.** Dates are compared in the server's local time zone, which is fine for a single-campus app.
 
-## Figma Design Update
+## Final Application: Complete UE Connect
 
-After Milestone 3, I redesigned the React interface to match our CS 350 Figma digital prototype. The Express API, the SQLite database, and the activity workflows stayed the same. Only the screens and the prototype-only features around them changed.
+After Milestone 3, I finished the rest of the features from the Milestone 1 proposal and redesigned the interface around our CS 350 Figma prototype. The Figma screens guided the look and interaction style. The **feature scope comes from the Milestone 1 proposal**, so features the Figma doesn't show (Home, campus events, the map, settings, messaging, and sign-in) are all still here and styled the same way.
 
-### What changed in the UI
+When the Express API is running, **every module below is stored in SQLite**. The GitHub Pages site has no server, so it runs the same screens in demo mode with sample data (a yellow banner says so).
 
-- **Navigation:** a compact header with **UE Connect**, a notification bell (with an unread count), and a messages icon. Phones get a bottom bar with **Explore**, a raised purple **Create** button, and **Profile**. On desktop (900px and wider), the same links move into the header and the content stays in a centered column.
-- **Explore:**
-  - "Search activities or people", plus category chips with icons.
-  - A collapsible **Up next for you** list of the activities you're going to or hosting.
-  - **N activities this week**: rounded rows with a category icon, location, date, and a green, orange, or gray spots pill.
-  - The chevron on a row expands it to show who's going (with Connect buttons) and a **Join · N spots left** button.
-  - Campus events and the campus map from Milestone 2 are still here, behind a List / Map switch.
-- **Activity details:**
-  - A "You're going to …" banner and an "N of M going / N spots left" bar.
-  - **Group chat** and **Leave activity** buttons.
-  - A collapsible **Who's going** list with a tip box and Connect buttons.
-  - Leaving shows a snackbar with **Undo**.
-- **New activity:**
-  - "Fields marked * are required", category chips, and date and time dropdowns.
-  - A location dropdown and an **Available spots** stepper (− 3 +). Spots don't count the host, so the database's `max_participants` is spots + 1.
-  - Red inline errors such as "Add a title so people know what the activity is."
-  - Posting leads to an **Activity posted** screen.
-- **Manage activity (host):**
-  - Who's going, with "Joined 5 min ago" taken from `activity_participants.joined_at`, plus "Waiting for N more…" and a group chat row.
-  - **Edit**, and **Cancel activity** with a bottom-sheet confirmation.
-- **Connections (simulated):**
-  - **+ Connect** → **Pending ✕** → **Connected**. Cancel-request and remove-connection confirmations use bottom sheets.
-  - Requests you send are accepted automatically after a few seconds so the whole Figma flow can be demonstrated.
-  - Incoming requests can be accepted or declined from your profile or from Notifications.
-- **Student profiles:**
-  - Avatar, year · major, and a Send connect request / Request pending / Connected button.
-  - About, Interests, and Going together.
-- **Your profile:** About, Interests, connect requests, Connections, My activities (Hosting / Joined / Past), Edit profile (including major), and Privacy and Notification settings.
-- **Notifications:** connection updates and activity updates, **Clear all**, and a "You're all caught up" empty state.
-- **Messages:** a conversation list from the header icon, and full-screen chats such as "Basketball Night chat" with a **Message the group** box.
+### Modules
 
-### Saved in the database vs. prototype only
-
-| Feature | Where the data lives |
+| Module | What you can do |
 | --- | --- |
-| Browse, search, and filter activities; activity details | SQLite via `GET /api/activities` and `GET /api/activities/:id` |
-| Create, edit, and cancel activities | SQLite via `POST`, `PATCH`, and `DELETE /api/activities` |
-| Join, leave, participant counts, and "Joined X ago" | SQLite via `POST` / `DELETE /api/activities/:id/join` |
-| Student names, class years, and majors on activities | SQLite `users` table (returned with each activity) |
-| Connections, connect requests, and notifications | **Simulated** in React state (reset on reload) |
-| Messages and group chats | **Prototype** data in React state |
-| Profile edits, interests, settings, campus events, map | **Prototype** data in React state |
+| **Sign in / Sign up** | Sign in with a UE email, or tap one of the demo accounts. **Create an account** opens a "Set up your profile" form (name, UE email, class year, major, interests). Sign out is under Profile → Account. The session is remembered in the browser. |
+| **Home** | Greeting and quick-access tiles (Hosting, Joined, Connections, Unread). **Up next for you**. **Suggested for you**, matched to your interests ("Because you like Basketball") with a one-tap Join. Happening this week, campus events, and **People you may know** (students going to your activities or sharing your interests). |
+| **Explore** | Search, then tabs: **Activities** (category chips with icons, Up next, "N activities this week" rows that expand to show who's going and a Join button); **Events** (sample campus events with an Interested button); **Map** (tap a campus spot to see what's happening there); **People** (search by name, major, or interest; filter by Everyone, Connections, or Requests). |
+| **Activities** | Details with host, participants, and an "N of M going" bar. Join and Leave (with **Undo**). New activity form with the spots stepper and inline errors. Activity posted screen. **Manage activity** shows who joined and when, plus Edit and Cancel (with a confirmation sheet). My activities has Hosting, Joined, and Past tabs. |
+| **Messaging** | Conversation list (activity group chats plus direct messages), message history, and sending. "Message host" on activities, "Message" on profiles, and **New message**. Group chats are limited to the host and participants. |
+| **Connections** | Student profiles, **+ Connect → Pending ✕ → Connected**, accept or decline incoming requests, cancel a pending request, and remove a connection (each with a confirmation sheet). Your connection list is on your profile. |
+| **Notifications** | Bell with an unread count. Covers someone joining or leaving your activity, a host updating or canceling an activity you joined, new messages, connect requests, and accepted requests. Unread items are highlighted; tapping one marks it read and opens it. **Mark all as read** and **Clear all** are included. |
+| **Profile** | Name, class year · major, About, Interests, connect requests, Connections, My activities (Hosting, Joined, Past), Settings, and Account (sign out). Edit profile changes name, year, major, about, and interests. |
+| **Settings** | **Privacy:** show my profile in discovery, show my interests, show joined activities, allow direct messages, and activity group messages. **Notifications:** activity reminders, activity updates, new attendees, new messages, connections, and campus events. The **server enforces** them. For example, hidden students don't appear in People search, hidden interests aren't sent to other students, direct messages are blocked when turned off, and notifications you turned off aren't created. |
 
-On GitHub Pages everything runs in demo mode (see the yellow banner on Explore), because no backend is hosted.
+Navigation follows the Milestone 1 wireframe: a bottom bar with **Home, Explore, a raised + Create button, Messages, and Profile**, plus a header with the UE Connect title, the notification bell, and a messages icon. On desktop (900px and wider), the links move into the header and the content stays in a centered column.
 
-The sample data now uses the people and activities from the Figma prototype: Basketball Night, Study Night, Movie Night, Roman S., Kofi A., Emma L., Adilet S., and others. If you already have a local database from Milestone 3, run `npm run db:reset` in `server/` to load the new sample data. The server also adds the new `major` column to older databases automatically.
+### Additional API endpoints
+
+These are on top of the activity endpoints from Milestone 3, and they use the same JSON error format. Every route except `/auth` acts as the student in the `X-Demo-User-Id` header.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/login` | Demo sign-in by UE email (404 if there's no account, 400 if it isn't an `@evansville.edu` address) |
+| POST | `/api/auth/register` | Create a student account (409 if the email is taken) |
+| POST | `/api/auth/logout` | Sign out (204) |
+| GET | `/api/users` | People directory (respects "show in discovery" and "show interests") |
+| GET / PATCH | `/api/users/me` | Your account; update name, class year, major, bio, and interests |
+| GET / PATCH | `/api/users/me/settings` | Privacy and notification settings (`{ "showInterests": false }`) |
+| GET | `/api/users/:id` | A student's public profile plus your connection status with them |
+| GET | `/api/connections` | Your connections and requests (`connected`, `pending`, or `incoming`) |
+| POST | `/api/connections` | Send a request `{ userId }` (accepts it instead if they already asked you) |
+| POST | `/api/connections/:userId/accept` | Accept an incoming request |
+| DELETE | `/api/connections/:userId` | Cancel your request, decline theirs, or remove a connection |
+| GET | `/api/conversations` | Group chats for your activities, plus direct conversations, with the last message |
+| GET / POST | `/api/conversations/direct/:userId` | Direct message history, or send `{ text }` (403 if they turned off direct messages) |
+| GET / POST | `/api/conversations/activity/:activityId` | Group chat history, or send (403 unless you're the host or a participant) |
+| GET | `/api/notifications` | Your notifications and the unread count |
+| PATCH | `/api/notifications/:id` | Mark one read or unread `{ read: true }` |
+| POST | `/api/notifications/read-all` | Mark all as read |
+| DELETE | `/api/notifications` | Clear all |
+
+The activity routes now also create notifications. Joining or leaving notifies the host, and editing or canceling notifies everyone who joined.
+
+### Additional database tables
+
+| Table | Columns (keys and constraints) | Used for |
+| --- | --- | --- |
+| **user_interests** | `user_id` → users, `interest` (CHECK: one of the 10 interests); PK (user_id, interest) | Profile interests, Home suggestions, People search |
+| **user_settings** | `user_id` → users, `setting_key`, `enabled` (0 or 1); PK (user_id, setting_key) | Privacy and notification preferences. Only changed values are stored; defaults are in `db/settings.js` |
+| **connections** | `id`, `requester_id` → users, `addressee_id` → users, `status` (`pending` or `accepted`), `created_at`, `responded_at`; UNIQUE (requester, addressee); CHECK requester ≠ addressee | Connect requests and connections |
+| **messages** | `id`, `sender_id` → users, `recipient_id` → users **or** `activity_id` → activities (CHECK: exactly one), `body` (1–1000 characters), `created_at` | Direct messages and activity group chats |
+| **notifications** | `id`, `user_id` → users, `type` (CHECK: 7 types), `message`, `actor_id` → users, `activity_id` → activities, `is_read` (0 or 1), `created_at` | Notification list with read/unread state |
+
+These tables match the "Optional features may later need" list in the Milestone 1 data requirements: campus events, notifications, and user settings. Campus events are still sample data, as described below. The server creates the new tables automatically. Run `npm run db:reset` in `server/` to load the full sample data (connections, messages, and notifications for the demo accounts).
+
+### Trying the multi-student features
+
+Sign-in is **demo only**: there's no password, and the API trusts the `X-Demo-User-Id` header. It isn't secure, and real UE single sign-on would replace it. It does let you test features that involve two students for real:
+
+1. Sign in as **Bakhrom N.**, send Roman S. a connect request, and join Basketball Night.
+2. In a second browser (or after signing out), sign in as **Roman S.** (`rs001@evansville.edu`). His notifications show the request and the join. Accept the request and edit Basketball Night.
+3. Back as Bakhrom, within about 10 seconds the bell shows "Roman S. accepted your request" and "Roman S. updated Basketball Night", and Roman appears as **Connected**.
+
+The app checks for new notifications every 10 seconds, conversations every 15 seconds (an open chat every 5 seconds), connections every 15 seconds, and the directory and activities every 30 seconds. That keeps things current without WebSockets.
+
+### Feature status
+
+| Feature | Status |
+| --- | --- |
+| Activities: browse, search, filter, details, create, edit, cancel, join, leave, capacity, participant tracking, Hosting / Joined / Past | **Database-backed** |
+| Accounts: sign up, sign in, sign out, student profile structure | **Database-backed** (demo sign-in, not secure) |
+| Profile: name, class year, major, bio, interests, edit profile | **Database-backed** |
+| Privacy and notification settings (enforced by the server) | **Database-backed** |
+| Connections: request, accept, decline, cancel, remove, lists | **Database-backed** |
+| Messaging: direct messages, group chats, history, sending | **Database-backed** (refreshes by polling; no WebSockets) |
+| Notifications: activity, message, and connection events; read/unread; clear | **Database-backed** |
+| Home suggestions and "People you may know" | Computed in React from database data |
+| Campus events and the "Interested" button | Frontend sample data (not an official UE calendar) |
+| Campus map | Frontend drawing; activity locations come from the database |
+| Activity reminders (a scheduled reminder before an activity starts) | **Not implemented.** The setting is saved, but nothing sends reminders yet |
+| Profile photos | **Not implemented** (avatars show initials) |
+| GitHub Pages live site | Every screen works in **demo mode** with sample data in React state. In demo mode a sent connect request is accepted automatically after a few seconds, so the flow can be shown without a second student |
+
+### Testing
+
+- `cd server && npm test` runs **33 API tests**: 19 for activities (`tests/activities.test.js`) and 14 for accounts, profiles, settings, connections, messages, and notifications (`tests/social.test.js`). Each file uses its own temporary database.
+- `cd client && npm run lint && npm run build` runs oxlint and the production build.

@@ -6,7 +6,18 @@ import PersonRow from '../components/PersonRow.jsx'
 import { personSubtitle } from '../utils/helpers.js'
 
 // The current student's profile (Figma: own profile with connections and interests).
-function Profile({ profile, privacy, connectedPeople, incomingPeople, activityCounts, onNavigate, onDecline }) {
+function Profile({
+  profile,
+  privacy,
+  connectedPeople,
+  incomingPeople,
+  pendingPeople,
+  activityCounts,
+  isDatabaseBacked,
+  onNavigate,
+  onDecline,
+  onSignOut,
+}) {
   return (
     <div className="view view-narrow">
       <section className="profile-hero">
@@ -77,9 +88,16 @@ function Profile({ profile, privacy, connectedPeople, incomingPeople, activityCo
             ))}
           </div>
         )}
-        <p className="muted small section-note">
-          Connections are simulated in this prototype and are not saved to the database yet.
-        </p>
+        {pendingPeople.length > 0 && (
+          <p className="muted small section-note">
+            Waiting on {pendingPeople.length} {pendingPeople.length === 1 ? 'request' : 'requests'} you sent.
+          </p>
+        )}
+        {!isDatabaseBacked && (
+          <p className="muted small section-note">
+            Demo mode: connections are simulated in your browser and are not saved.
+          </p>
+        )}
       </section>
 
       <section className="profile-section">
@@ -106,6 +124,7 @@ function Profile({ profile, privacy, connectedPeople, incomingPeople, activityCo
       <section className="profile-section">
         <h2 className="list-label">Settings</h2>
         <nav className="card menu" aria-label="Settings">
+          <MenuLink title="Messages" description="Direct messages and activity group chats" onClick={() => onNavigate('messages')} />
           <MenuLink title="Privacy" description="Discovery and profile visibility" onClick={() => onNavigate('privacy')} />
           <MenuLink
             title="Notifications"
@@ -113,6 +132,21 @@ function Profile({ profile, privacy, connectedPeople, incomingPeople, activityCo
             onClick={() => onNavigate('notificationSettings')}
           />
         </nav>
+      </section>
+
+      <section className="profile-section">
+        <h2 className="list-label">Account</h2>
+        <div className="card account-card">
+          <div>
+            <p className="setting-label">{profile.email}</p>
+            <p className="setting-description">
+              Signed in with demo sign-in (no password). {isDatabaseBacked ? 'Your account is stored in the database.' : 'Demo mode: nothing is saved.'}
+            </p>
+          </div>
+          <button type="button" className="button button-danger" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
       </section>
     </div>
   )

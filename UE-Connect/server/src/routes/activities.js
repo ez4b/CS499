@@ -12,6 +12,7 @@ import {
 } from '../models/activityModel.js';
 import { CATEGORIES } from '../db/schema.js';
 import { demoUser } from '../middleware/demoUser.js';
+import { notify, shortName } from '../models/notificationModel.js';
 import { today } from '../utils/dates.js';
 import { HttpError } from '../utils/httpError.js';
 import { validateActivity } from '../validation/activityValidation.js';
@@ -39,6 +40,13 @@ function requireHost(activity, user) {
 }
 
 // GET /api/activities?status=active&category=Sports&search=gym
+// Tells everyone who joined an activity that something changed.
+function notifyParticipants(activity, type, message, actorId) {
+  for (const person of activity.participants) {
+    notify(person.id, { type, message, actorId, activityId: activity.id });
+  }
+}
+
 router.get('/', (req, res) => {
   const { status, category, search } = req.query;
 
@@ -89,7 +97,14 @@ router.patch('/:id', (req, res) => {
   }
 
   updateActivity(activity.id, values);
-  res.json(findActivityById(activity.id));
+  const updated = findActivityById(activity.id);
+  notifyParticipants(
+    updated,
+    'activity_updated',
+    `${shortName(req.user.name)} updated ${updated.title}. Check the new details.`,
+    req.user.id,
+  );
+  res.json(updated);
 });
 
 // DELETE /api/activities/:id  -> host cancels the activity.
@@ -104,6 +119,7 @@ router.delete('/:id', (req, res) => {
   }
 
   setActivityStatus(activity.id, 'canceled');
+  notifyParticipants(activity, 'activity_canceled', `${activity.title} was canceled by the host.`, req.user.id);
   res.json(findActivityById(activity.id));
 });
 
@@ -125,7 +141,14 @@ router.post('/:id/join', (req, res) => {
     return activity.id;
   });
 
-  res.status(201).json(findActivityById(activityId));
+  const joined = findActivityById(activityId);
+  notify(joined.host.id, {
+    type: 'activity_joined',
+    message: `${shortName(req.user.name)} joined ${joined.title}.`,
+    actorId: userId,
+    activityId,
+  });
+  res.status(201).json(joined);
 });
 
 // DELETE /api/activities/:id/join  -> demo user leaves
@@ -136,6 +159,12 @@ router.delete('/:id/join', (req, res) => {
     throw new HttpError(404, 'You have not joined this activity.');
   }
 
+  notify(activity.host.id, {
+    type: 'activity_left',
+    message: `${shortName(req.user.name)} left ${activity.title}.`,
+    actorId: req.user.id,
+    activityId: activity.id,
+  });
   res.json(findActivityById(activity.id));
 });
 

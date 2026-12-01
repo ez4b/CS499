@@ -4,15 +4,17 @@ import Icon from './Icon.jsx'
 // Compact top bar: UE Connect title, notification bell, and messages icon.
 // On wide screens the main navigation also lives here (phones use BottomNav).
 function AppHeader({ activeTab, onNavigate, unreadCount, onOpenNotifications, onOpenMessages }) {
+  // Messages has its own icon in the header (like the Figma design), so skip it in the text nav.
+  const items = NAV_ITEMS.filter((item) => item.id !== 'messages')
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <button type="button" className="brand" onClick={() => onNavigate('explore')}>
+        <button type="button" className="brand" onClick={() => onNavigate('home')}>
           UE Connect
         </button>
 
         <nav className="header-nav" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"

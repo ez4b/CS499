@@ -6,9 +6,14 @@
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 export const isApiEnabled = API_URL !== ''
 
-// Demo user id sent with every request. This is NOT authentication - it
-// stands in for a logged-in student until real UE sign-in is added.
-export const DEMO_USER_ID = Number(import.meta.env.VITE_DEMO_USER_ID) || 1
+// Id of the signed-in student, sent with every request as X-Demo-User-Id.
+// This is DEMO sign-in, NOT secure authentication: there are no passwords or
+// tokens, it only tells the API which student is using the app.
+let currentUserId = null
+
+export function setApiUser(userId) {
+  currentUserId = userId
+}
 
 const TIMEOUT_MS = 8000
 
@@ -32,7 +37,7 @@ async function sendOnce(path, { method = 'GET', body } = {}) {
       method,
       headers: {
         'Content-Type': 'application/json',
-        'X-Demo-User-Id': String(DEMO_USER_ID),
+        ...(currentUserId ? { 'X-Demo-User-Id': String(currentUserId) } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
@@ -44,6 +49,7 @@ async function sendOnce(path, { method = 'GET', body } = {}) {
     clearTimeout(timer)
   }
 
+  if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {
     throw new ApiError(data?.error || `Request failed (${response.status}).`, {

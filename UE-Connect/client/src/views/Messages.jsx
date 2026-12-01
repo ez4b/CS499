@@ -21,8 +21,7 @@ function Messages({ conversations, currentUserId, students, onBack, onOpenConver
         }
       />
       <p className="muted small section-note">
-        Group chats for activities you&apos;re going to, plus direct messages. Messages are a prototype feature and
-        are not saved yet.
+        Group chats for activities you&apos;re hosting or going to, plus direct messages.
       </p>
 
       {conversations.length === 0 ? (

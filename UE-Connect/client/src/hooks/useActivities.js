@@ -87,6 +87,21 @@ export default function useActivities(currentUserId) {
     }
   }, [reloadCount])
 
+  // Quietly refresh every 30 seconds so joins by other students show up.
+  useEffect(() => {
+    if (!isApiEnabled) return
+    const timer = setInterval(() => {
+      activitiesApi
+        .getAll()
+        .then((data) => {
+          setPeople((current) => ({ ...current, ...peopleFrom(data) }))
+          setActivities(data.map(fromApi))
+        })
+        .catch(() => {}) // keep showing the last list
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [])
+
   function reloadActivities() {
     setStatus('loading')
     setError(null)

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import Avatar from '../components/Avatar.jsx'
+import Icon from '../components/Icon.jsx'
 import FilterChips from '../components/FilterChips.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { classYears, interestOptions } from '../data/mockData.js'
 
 // Edit profile: changes are kept in local state until "Save changes" is pressed.
-// (Profile edits are a prototype feature and stay in the browser.)
+// Saved to the database with PATCH /api/users/me (or kept in the browser in demo mode).
 function EditProfile({ profile, onSave, onBack }) {
   const [name, setName] = useState(profile.name)
   const [classYear, setClassYear] = useState(profile.classYear)
@@ -14,14 +15,22 @@ function EditProfile({ profile, onSave, onBack }) {
   const [bio, setBio] = useState(profile.bio)
   const [interests, setInterests] = useState(profile.interests)
   const [nameError, setNameError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     if (!name.trim()) {
       setNameError('Add your name so people know who you are.')
       return
     }
-    onSave({ name: name.trim(), classYear, major: major.trim(), bio: bio.trim(), interests })
+    setSaving(true)
+    const result = await onSave({ name: name.trim(), classYear, major: major.trim(), bio: bio.trim(), interests })
+    setSaving(false)
+    if (result && !result.ok) {
+      setFormError(result.error)
+      if (result.details?.name) setNameError(result.details.name)
+    }
   }
 
   return (
@@ -29,6 +38,12 @@ function EditProfile({ profile, onSave, onBack }) {
       <PageHeader title="Edit profile" onBack={onBack} />
 
       <form className="form" onSubmit={handleSubmit} noValidate>
+        {formError && (
+          <p className="alert alert-danger" role="alert">
+            <Icon name="alert" size={16} />
+            {formError}
+          </p>
+        )}
         <div className="edit-avatar">
           <Avatar name={name || '?'} id={profile.id} size="xl" />
           <span className="muted small">Profile photos are planned for a later version.</span>
@@ -88,8 +103,8 @@ function EditProfile({ profile, onSave, onBack }) {
           <button type="button" className="button button-outline" onClick={onBack}>
             Cancel
           </button>
-          <button type="submit" className="button">
-            Save changes
+          <button type="submit" className="button" disabled={saving}>
+            {saving ? 'Saving...' : 'Save changes'}
           </button>
         </div>
       </form>

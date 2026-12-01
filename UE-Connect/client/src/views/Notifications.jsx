@@ -1,10 +1,33 @@
 import Avatar from '../components/Avatar.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { timeAgo } from '../utils/helpers.js'
 
-// Notifications panel (Figma: list with "Clear all", or "You're all caught up").
-// Notifications are generated in the browser for this prototype.
-function Notifications({ notifications, getUser, onBack, onClearAll, onAccept, onDecline, onOpenProfile, onOpenActivity }) {
+const ICON_FOR_TYPE = {
+  activity_joined: 'userPlus',
+  activity_left: 'user',
+  activity_updated: 'edit',
+  activity_canceled: 'alert',
+  message: 'message',
+  connection_request: 'userPlus',
+  connection_accepted: 'checkCircle',
+}
+
+// Notifications (Figma: list with "Clear all", or "You're all caught up").
+// Unread items are highlighted; tapping one marks it read and opens what it is about.
+function Notifications({
+  notifications,
+  getUser,
+  connectionStatusOf,
+  onBack,
+  onOpen,
+  onMarkAllRead,
+  onClearAll,
+  onAccept,
+  onDecline,
+}) {
+  const unread = notifications.filter((n) => !n.read).length
+
   return (
     <div className="view view-narrow">
       <PageHeader
@@ -19,6 +42,17 @@ function Notifications({ notifications, getUser, onBack, onClearAll, onAccept, o
         }
       />
 
+      {notifications.length > 0 && (
+        <div className="section-heading-row">
+          <p className="muted small">{unread > 0 ? `${unread} unread` : 'All caught up on new updates'}</p>
+          {unread > 0 && (
+            <button type="button" className="button-link small" onClick={onMarkAllRead}>
+              Mark all as read
+            </button>
+          )}
+        </div>
+      )}
+
       {notifications.length === 0 ? (
         <div className="caught-up">
           <span className="caught-up-icon">
@@ -30,38 +64,35 @@ function Notifications({ notifications, getUser, onBack, onClearAll, onAccept, o
       ) : (
         <ul className="notification-list">
           {notifications.map((notification) => {
-            const person = notification.userId ? getUser(notification.userId) : null
+            const actor = notification.actorId ? getUser(notification.actorId) : null
+            const isRequest =
+              notification.type === 'connection_request' && actor && connectionStatusOf(actor.id) === 'incoming'
             return (
               <li key={notification.id} className={`notification${notification.read ? '' : ' unread'}`}>
-                {person ? (
-                  <button type="button" className="avatar-button" onClick={() => onOpenProfile(person.id)}>
-                    <Avatar name={person.name} id={person.id} />
-                  </button>
-                ) : (
-                  <span className="notification-icon">
-                    <Icon name="calendar" size={18} />
-                  </span>
-                )}
-                <div className="notification-body">
-                  {notification.activityId ? (
-                    <button type="button" className="link-like" onClick={() => onOpenActivity(notification.activityId)}>
-                      {notification.text}
-                    </button>
+                <button type="button" className="notification-main" onClick={() => onOpen(notification)}>
+                  {actor ? (
+                    <Avatar name={actor.name} id={actor.id} />
                   ) : (
-                    <p>{notification.text}</p>
+                    <span className="notification-icon">
+                      <Icon name={ICON_FOR_TYPE[notification.type] || 'bell'} size={18} />
+                    </span>
                   )}
-                  <span className="muted small">{notification.time}</span>
-                  {notification.type === 'request' && person && (
-                    <div className="button-pair">
-                      <button type="button" className="pill-button connect" onClick={() => onAccept(person)}>
-                        Accept
-                      </button>
-                      <button type="button" className="pill-button decline" onClick={() => onDecline(person)}>
-                        Decline
-                      </button>
-                    </div>
-                  )}
-                </div>
+                  <span className="notification-body">
+                    <span className="notification-text">{notification.message}</span>
+                    <span className="muted small">{timeAgo(notification.createdAt)}</span>
+                  </span>
+                  {!notification.read && <span className="unread-dot" aria-label="Unread" />}
+                </button>
+                {isRequest && (
+                  <div className="button-pair notification-actions">
+                    <button type="button" className="pill-button connect" onClick={() => onAccept(actor)}>
+                      Accept
+                    </button>
+                    <button type="button" className="pill-button decline" onClick={() => onDecline(actor)}>
+                      Decline
+                    </button>
+                  </div>
+                )}
               </li>
             )
           })}

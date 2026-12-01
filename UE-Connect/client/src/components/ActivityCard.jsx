@@ -18,6 +18,8 @@ function ActivityCard({
   onToggle,
   onJoin,
   isBusy = false,
+  reason,
+  showJoin = false,
   children,
 }) {
   const { going, max, left } = getSpots(activity)
@@ -30,6 +32,7 @@ function ActivityCard({
   if (isCanceled) note = <span className="row-note danger">Canceled</span>
   else if (isHost) note = <span className="row-note">You&apos;re hosting</span>
   else if (isJoined) note = <span className="row-note">You&apos;re going</span>
+  else if (reason) note = <span className="row-note">{reason}</span>
 
   return (
     <article className={`activity-row${expanded ? ' expanded' : ''}${isCanceled ? ' is-canceled' : ''}`}>
@@ -93,6 +96,13 @@ function ActivityCard({
         </div>
       )}
 
+      {showJoin && !isMine && !isCanceled && left > 0 && !expanded && (
+        <div className="row-actions">
+          <button type="button" className="button button-small full-width" onClick={() => onJoin(activity)} disabled={isBusy}>
+            {isBusy ? 'Joining...' : `Join · ${spotsLabel(left)}`}
+          </button>
+        </div>
+      )}
       {children && <div className="row-actions">{children}</div>}
     </article>
   )
