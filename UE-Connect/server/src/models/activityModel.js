@@ -6,13 +6,13 @@ import db from '../db/connection.js';
 const SELECT_ACTIVITIES = `
   SELECT a.id, a.title, a.category, a.date, a.time, a.location, a.description,
          a.max_participants, a.status, a.created_at, a.updated_at,
-         u.id AS host_id, u.name AS host_name, u.class_year AS host_class_year
+         u.id AS host_id, u.name AS host_name, u.class_year AS host_class_year, u.major AS host_major
   FROM activities a
   JOIN users u ON u.id = a.host_id
 `;
 
 const SELECT_PARTICIPANTS = `
-  SELECT p.activity_id, p.joined_at, u.id, u.name, u.class_year
+  SELECT p.activity_id, p.joined_at, u.id, u.name, u.class_year, u.major
   FROM activity_participants p
   JOIN users u ON u.id = p.user_id
 `;
@@ -30,7 +30,7 @@ function toActivity(row, participants) {
     description: row.description,
     maxParticipants: row.max_participants,
     status: row.status,
-    host: { id: row.host_id, name: row.host_name, classYear: row.host_class_year },
+    host: { id: row.host_id, name: row.host_name, classYear: row.host_class_year, major: row.host_major },
     participants,
     going,
     spotsLeft: Math.max(row.max_participants - going, 0),
@@ -40,7 +40,13 @@ function toActivity(row, participants) {
 }
 
 function toParticipant(row) {
-  return { id: row.id, name: row.name, classYear: row.class_year, joinedAt: row.joined_at };
+  return {
+    id: row.id,
+    name: row.name,
+    classYear: row.class_year,
+    major: row.major,
+    joinedAt: row.joined_at,
+  };
 }
 
 // Optional filters: status ("active" | "canceled"), category, search (title/location/description).

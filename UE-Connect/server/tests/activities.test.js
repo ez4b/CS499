@@ -65,18 +65,21 @@ describe('health and reading data', () => {
     const { status, body } = await api('GET', '/activities');
     assert.equal(status, 200);
     assert.equal(body.length, 10);
-    const basketball = body.find((a) => a.title === 'Basketball at Carson');
-    assert.equal(basketball.host.name, 'Alex Johnson');
+    const basketball = body.find((a) => a.title === 'Basketball Night');
+    assert.equal(basketball.host.name, 'Roman Sanders');
+    assert.equal(basketball.host.major, 'Exercise Science');
     assert.equal(basketball.participants.length, 2);
     assert.equal(basketball.going, 3);
-    assert.equal(basketball.maxParticipants, 8);
+    assert.equal(basketball.spotsLeft, 3);
+    assert.equal(basketball.maxParticipants, 6);
   });
 
   test('GET /activities supports category and search filters', async () => {
     const sports = await api('GET', '/activities?category=Sports');
     assert.ok(sports.body.every((a) => a.category === 'Sports'));
     const search = await api('GET', '/activities?search=library');
-    assert.ok(search.body.length >= 2);
+    assert.ok(search.body.length >= 1);
+    assert.ok(search.body.every((a) => /library/i.test(a.title + a.location + a.description)));
     assert.equal((await api('GET', '/activities?status=bogus')).status, 400);
   });
 

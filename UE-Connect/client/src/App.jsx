@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import AppHeader from './components/AppHeader.jsx'
+import BottomNav from './components/BottomNav.jsx'
+import ConfirmSheet from './components/ConfirmSheet.jsx'
 import DataModeBanner from './components/DataModeBanner.jsx'
 import EventDetails from './components/EventDetails.jsx'
 import Modal from './components/Modal.jsx'
-import Navbar from './components/Navbar.jsx'
 import Toast from './components/Toast.jsx'
+import { ConnectionsContext } from './context/ConnectionsContext.js'
 import {
   CURRENT_USER_ID,
   campusEvents,
@@ -13,34 +16,40 @@ import {
   users,
 } from './data/mockData.js'
 import useActivities from './hooks/useActivities.js'
+import useConnections from './hooks/useConnections.js'
 import useConversations from './hooks/useConversations.js'
-import { groupMyActivities } from './utils/helpers.js'
+import { formatWhen, groupMyActivities, isPast, shortName } from './utils/helpers.js'
 import ActivityDetails from './views/ActivityDetails.jsx'
+import ActivityPosted from './views/ActivityPosted.jsx'
+import ChatPage from './views/ChatPage.jsx'
 import CreateActivity from './views/CreateActivity.jsx'
 import EditActivity from './views/EditActivity.jsx'
 import EditProfile from './views/EditProfile.jsx'
 import Explore from './views/Explore.jsx'
-import Home from './views/Home.jsx'
+import ManageActivity from './views/ManageActivity.jsx'
 import Messages from './views/Messages.jsx'
 import MyActivities from './views/MyActivities.jsx'
 import NotificationSettings from './views/NotificationSettings.jsx'
+import Notifications from './views/Notifications.jsx'
 import PrivacySettings from './views/PrivacySettings.jsx'
 import Profile from './views/Profile.jsx'
+import StudentProfile from './views/StudentProfile.jsx'
 
 const usersById = Object.fromEntries(users.map((user) => [user.id, user]))
-const otherStudents = users.filter((user) => user.id !== CURRENT_USER_ID)
 
-// App owns the shared state (activities, messages, profile, settings) and
-// decides which view to show. Each view lives in its own file in /views.
+// App owns the shared state and decides which screen to show.
+// Activities are saved through the Express/SQLite API (or mock data in demo mode).
+// Connections, messages, notifications, and profile edits are prototype-only (React state).
 function App() {
   // ---------- Navigation ----------
-  // `view` is the screen being shown. `history` remembers where "Back" should go.
-  // The first entry in history is always the main tab the user started from.
-  const [view, setView] = useState('home')
+  // `rootTab` is the main section (Explore, Create, Profile, or a header icon).
+  // `history` remembers the screens to go "Back" to inside that section.
+  const [rootTab, setRootTab] = useState('explore')
+  const [view, setView] = useState('explore')
   const [history, setHistory] = useState([])
-  const activeTab = history.length > 0 ? history[0] : view
 
   function switchTab(tab) {
+    setRootTab(tab)
     setHistory([])
     setView(tab)
   }
@@ -51,11 +60,10 @@ function App() {
   }
 
   function goBack() {
-    setView(history[history.length - 1] || 'home')
+    setView(history[history.length - 1] || rootTab)
     setHistory(history.slice(0, -1))
   }
 
-  // Start each new screen at the top of the page.
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [view])
@@ -63,16 +71,23 @@ function App() {
   // ---------- Shared state ----------
   const [profile, setProfile] = useState(usersById[CURRENT_USER_ID])
   const [privacy, setPrivacy] = useState(() => getDefaultSettings(privacyOptions))
-  const [notifications, setNotifications] = useState(() => getDefaultSettings(notificationOptions))
-  const [exploreTab, setExploreTab] = useState('activities')
+  const [notificationSettings, setNotificationSettings] = useState(() => getDefaultSettings(notificationOptions))
   const [myActivitiesTab, setMyActivitiesTab] = useState('hosting')
   const [selectedActivityId, setSelectedActivityId] = useState(null)
   const [selectedConversationId, setSelectedConversationId] = useState(null)
+  const [selectedStudentId, setSelectedStudentId] = useState(null)
   const [selectedEventId, setSelectedEventId] = useState(null)
   const [interestedEventIds, setInterestedEventIds] = useState([])
-  const [notice, setNotice] = useState(null)
+  const [notice, setNotice] = useState(null) // snackbar
+  const [confirm, setConfirm] = useState(null) // confirmation sheet
 
-  // Activities come from the Express/SQLite API (or mock data in demo mode).
+  function showNotice(text, { type = 'success', action } = {}) {
+    setNotice({ id: Date.now(), text, type, action })
+  }
+  const hideNotice = useCallback(() => setNotice(null), [])
+  const closeConfirm = useCallback(() => setConfirm(null), [])
+  const closeEvent = useCallback(() => setSelectedEventId(null), [])
+
   const {
     activities,
     people,
@@ -87,46 +102,62 @@ function App() {
     editActivity,
     cancelActivity,
   } = useActivities(CURRENT_USER_ID)
-  const { conversations, sendMessage, openDirectConversation } = useConversations(CURRENT_USER_ID)
+  const { conversations, sendMessage, openDirectConversation, openGroupConversation } =
+    useConversations(CURRENT_USER_ID)
+  const connections = useConnections({
+    onAccepted: (user) => showNotice(`${shortName(user.name)} accepted. You're connected!`),
+  })
 
-  // The current user's info comes from `profile` so edits show up everywhere.
-  // Other students come from the API responses, then the mock list.
+  // Student info: profile edits for the current user, then API data, then mock data
+  // (the mock data adds interests, which are not in the database yet).
   function getUser(id) {
     if (id === CURRENT_USER_ID) return profile
-    return people[id] || usersById[id] || { id, name: 'UE Student', classYear: '' }
+    const fallback = { id, name: 'UE Student', classYear: '', major: '', bio: '', interests: [] }
+    return { ...fallback, ...usersById[id], ...people[id] }
   }
+  const otherStudents = users.filter((user) => user.id !== CURRENT_USER_ID).map((user) => getUser(user.id))
 
-  function showNotice(text, type = 'success') {
-    setNotice({ id: Date.now(), text, type })
-  }
-  const hideNotice = useCallback(() => setNotice(null), [])
-  const closeEvent = useCallback(() => setSelectedEventId(null), [])
-
-  // ---------- Activity actions ----------
-  // Each action waits for the API, then shows a success or error message.
+  // ---------- Activities ----------
   function openActivity(activityId) {
+    const activity = activities.find((item) => item.id === activityId)
     setSelectedActivityId(activityId)
-    goTo('activityDetails')
-    refreshActivity(activityId) // get the latest details from the server
+    goTo(activity?.hostId === CURRENT_USER_ID ? 'manageActivity' : 'activityDetails')
+    refreshActivity(activityId) // get the latest copy from the server
   }
 
   async function handleJoin(activity) {
     const result = await joinActivity(activity.id)
-    if (result.ok) showNotice(`You joined ${activity.title}`)
-    else showNotice(result.error, 'error')
+    if (!result.ok) return showNotice(result.error, { type: 'error' })
+    showNotice(`You joined ${activity.title}`)
+    connections.addNotification({
+      type: 'activity',
+      activityId: activity.id,
+      text: `You're going to ${activity.title} · ${formatWhen(activity)}.`,
+    })
   }
 
   async function handleLeave(activity) {
     const result = await leaveActivity(activity.id)
-    if (result.ok) showNotice(`You left ${activity.title}`)
-    else showNotice(result.error, 'error')
+    if (!result.ok) return showNotice(result.error, { type: 'error' })
+    if (view === 'activityDetails') goBack()
+    showNotice(`You left ${activity.title}`, { action: { label: 'Undo', onClick: () => handleJoin(activity) } })
   }
 
-  // Returns the result so the form can show field errors from the server.
+  // Returns the result so the form can show server errors.
   async function handleCreate(formValues) {
     const result = await createActivity(formValues)
-    if (result.ok) showNotice(`${result.activity.title} was posted`)
-    else showNotice(result.error, 'error')
+    if (!result.ok) {
+      showNotice(result.error, { type: 'error' })
+      return result
+    }
+    setSelectedActivityId(result.activity.id)
+    setHistory([])
+    setView('activityPosted')
+    connections.addNotification({
+      type: 'activity',
+      activityId: result.activity.id,
+      text: `Your activity ${result.activity.title} is live on Explore.`,
+    })
     return result
   }
 
@@ -137,30 +168,122 @@ function App() {
 
   async function handleSaveEdit(activityId, formValues) {
     const result = await editActivity(activityId, formValues)
-    if (result.ok) {
-      showNotice('Activity updated')
-      goBack()
-    } else {
-      showNotice(result.error, 'error')
+    if (!result.ok) {
+      showNotice(result.error, { type: 'error' })
+      return result
     }
+    showNotice('Activity updated')
+    goBack()
     return result
   }
 
-  async function handleCancelActivity(activity) {
-    const confirmed = window.confirm(
-      `Cancel "${activity.title}"? Everyone who joined will see it as canceled.`,
-    )
-    if (!confirmed) return
-    const result = await cancelActivity(activity.id)
-    if (result.ok) showNotice(`${activity.title} was canceled`)
-    else showNotice(result.error, 'error')
+  function askToCancel(activity) {
+    setConfirm({
+      title: `Cancel ${activity.title}?`,
+      message: "Everyone who joined gets a notification. This can't be undone.",
+      confirmLabel: 'Cancel activity',
+      cancelLabel: 'Keep activity',
+      onConfirm: async () => {
+        setConfirm(null)
+        const result = await cancelActivity(activity.id)
+        if (!result.ok) return showNotice(result.error, { type: 'error' })
+        showNotice(`${activity.title} was canceled`)
+        connections.addNotification({
+          type: 'activity',
+          activityId: activity.id,
+          text: `You canceled ${activity.title}. Everyone who joined was notified.`,
+        })
+      },
+    })
   }
 
-  // ---------- Messaging ----------
+  // ---------- Messages ----------
+  function openChat(activity) {
+    setSelectedConversationId(openGroupConversation(activity))
+    goTo('chat')
+  }
+
   function messageStudent(student) {
-    const conversationId = openDirectConversation(student)
+    setSelectedConversationId(openDirectConversation(student))
+    goTo('chat')
+  }
+
+  function openConversation(conversationId) {
     setSelectedConversationId(conversationId)
-    switchTab('messages')
+    goTo('chat')
+  }
+
+  // Show group chats only for activities you are hosting or going to.
+  const isMine = (activity) =>
+    activity && (activity.hostId === CURRENT_USER_ID || activity.participantIds.includes(CURRENT_USER_ID))
+  const visibleConversations = conversations.filter(
+    (conversation) =>
+      conversation.type === 'direct' || isMine(activities.find((a) => a.id === conversation.activityId)),
+  )
+
+  // ---------- Connections (simulated) ----------
+  function openProfile(userId) {
+    if (userId === CURRENT_USER_ID) return switchTab('profile')
+    setSelectedStudentId(userId)
+    goTo('studentProfile')
+  }
+
+  const connectionActions = {
+    currentUserId: CURRENT_USER_ID,
+    statusOf: connections.statusOf,
+    onOpenProfile: openProfile,
+    onConnect: (user) => {
+      connections.sendRequest(user)
+      showNotice(`Connect request sent to ${shortName(user.name)}`, {
+        action: { label: 'Undo', onClick: () => connections.cancelRequest(user) },
+      })
+    },
+    onCancelRequest: (user) => {
+      const first = user.name.split(' ')[0]
+      setConfirm({
+        title: `Cancel your request to ${shortName(user.name)}?`,
+        message: `${first} won't be able to accept it. You can send a new one later.`,
+        confirmLabel: 'Cancel request',
+        cancelLabel: 'Keep request',
+        onConfirm: () => {
+          setConfirm(null)
+          connections.cancelRequest(user)
+          showNotice('Request canceled')
+        },
+      })
+    },
+    onAccept: (user) => {
+      connections.acceptRequest(user)
+      showNotice(`You're now connected with ${shortName(user.name)}`)
+    },
+    onDecline: (user) => {
+      connections.declineRequest(user)
+      showNotice('Request declined')
+    },
+    onRemove: (user) => {
+      const first = user.name.split(' ')[0]
+      setConfirm({
+        title: `Remove ${shortName(user.name)} from your connections?`,
+        message: `You'll still be in the same activities. ${first} won't be notified.`,
+        confirmLabel: 'Remove connection',
+        cancelLabel: 'Keep connection',
+        onConfirm: () => {
+          setConfirm(null)
+          connections.removeConnection(user)
+          showNotice(`Removed ${shortName(user.name)} from your connections`)
+        },
+      })
+    },
+  }
+
+  const idsWithStatus = (status) =>
+    Object.entries(connections.connections)
+      .filter(([, value]) => value === status)
+      .map(([id]) => getUser(Number(id)))
+
+  function openNotifications() {
+    switchTab('notifications')
+    connections.markAllRead()
   }
 
   // ---------- Profile and settings ----------
@@ -170,12 +293,9 @@ function App() {
     goBack()
   }
 
-  function togglePrivacy(key) {
-    setPrivacy({ ...privacy, [key]: !privacy[key] })
-  }
-
-  function toggleNotification(key) {
-    setNotifications({ ...notifications, [key]: !notifications[key] })
+  function profileNavigate(nextView, tab) {
+    if (tab) setMyActivitiesTab(tab)
+    goTo(nextView)
   }
 
   function toggleInterested(eventId) {
@@ -184,33 +304,27 @@ function App() {
     )
   }
 
-  // ---------- Pick the view to render ----------
+  // ---------- Pick the screen ----------
   const selectedActivity = activities.find((activity) => activity.id === selectedActivityId)
   const selectedEvent = campusEvents.find((event) => event.id === selectedEventId)
   const myGroups = groupMyActivities(activities, CURRENT_USER_ID)
-
-  // Props shared by the views that show activity and event cards.
-  const feedProps = {
-    activities,
-    events: campusEvents,
-    currentUser: profile,
-    getUser,
-    interestedEventIds,
-    onOpenActivity: openActivity,
-    onOpenEvent: setSelectedEventId,
-    loadStatus: activitiesStatus,
-    loadError: activitiesError,
-    onRetry: reloadActivities,
-  }
+  const loadProps = { loadStatus: activitiesStatus, loadError: activitiesError, onRetry: reloadActivities }
 
   function renderView() {
     switch (view) {
-      case 'home':
-        return <Home {...feedProps} />
-      case 'explore':
-        return <Explore {...feedProps} activeTab={exploreTab} onTabChange={setExploreTab} />
       case 'create':
-        return <CreateActivity onCreate={handleCreate} onOpenActivity={openActivity} />
+        return <CreateActivity onCreate={handleCreate} onBack={() => switchTab('explore')} />
+      case 'activityPosted':
+        return (
+          <ActivityPosted
+            activity={selectedActivity}
+            onManage={(id) => {
+              setSelectedActivityId(id)
+              goTo('manageActivity')
+            }}
+            onBackToExplore={() => switchTab('explore')}
+          />
+        )
       case 'activityDetails':
         return (
           <ActivityDetails
@@ -222,9 +336,21 @@ function App() {
             onBack={goBack}
             onJoin={handleJoin}
             onLeave={handleLeave}
+            onOpenChat={openChat}
             onMessageHost={messageStudent}
+          />
+        )
+      case 'manageActivity':
+        return (
+          <ManageActivity
+            activity={selectedActivity}
+            currentUser={profile}
+            getUser={getUser}
+            isBusy={pendingId === selectedActivityId}
+            onBack={goBack}
             onEdit={startEditing}
-            onCancel={handleCancelActivity}
+            onCancel={askToCancel}
+            onOpenChat={openChat}
           />
         )
       case 'editActivity':
@@ -232,14 +358,47 @@ function App() {
       case 'messages':
         return (
           <Messages
-            conversations={conversations}
-            selectedId={selectedConversationId}
-            onSelect={setSelectedConversationId}
+            conversations={visibleConversations}
+            currentUserId={CURRENT_USER_ID}
+            students={otherStudents}
+            onBack={() => switchTab('explore')}
+            onOpenConversation={openConversation}
+            onStartConversation={messageStudent}
+          />
+        )
+      case 'chat':
+        return (
+          <ChatPage
+            conversation={conversations.find((c) => c.id === selectedConversationId)}
             currentUserId={CURRENT_USER_ID}
             getUser={getUser}
-            students={otherStudents}
             onSend={sendMessage}
-            onStartConversation={messageStudent}
+            onBack={goBack}
+          />
+        )
+      case 'notifications':
+        return (
+          <Notifications
+            notifications={connections.notifications}
+            getUser={getUser}
+            onBack={() => switchTab('explore')}
+            onClearAll={connections.clearNotifications}
+            onAccept={connectionActions.onAccept}
+            onDecline={connectionActions.onDecline}
+            onOpenProfile={openProfile}
+            onOpenActivity={openActivity}
+          />
+        )
+      case 'studentProfile':
+        return (
+          <StudentProfile
+            person={selectedStudentId ? getUser(selectedStudentId) : null}
+            activities={activities}
+            currentUserId={CURRENT_USER_ID}
+            getUser={getUser}
+            onBack={goBack}
+            onOpenActivity={openActivity}
+            onMessage={messageStudent}
           />
         )
       case 'profile':
@@ -247,29 +406,29 @@ function App() {
           <Profile
             profile={profile}
             privacy={privacy}
+            connectedPeople={idsWithStatus('connected')}
+            incomingPeople={idsWithStatus('incoming')}
             activityCounts={{
               hosting: myGroups.hosting.length,
               joined: myGroups.joined.length,
               past: myGroups.past.length,
             }}
-            onNavigate={goTo}
+            onNavigate={profileNavigate}
+            onDecline={connectionActions.onDecline}
           />
         )
       case 'myActivities':
         return (
           <MyActivities
+            {...loadProps}
             activeTab={myActivitiesTab}
             onTabChange={setMyActivitiesTab}
             activities={activities}
-            loadStatus={activitiesStatus}
-            loadError={activitiesError}
-            onRetry={reloadActivities}
             pendingId={pendingId}
             currentUserId={CURRENT_USER_ID}
             getUser={getUser}
             onOpenActivity={openActivity}
-            onEditActivity={startEditing}
-            onCancelActivity={handleCancelActivity}
+            onCancelActivity={askToCancel}
             onLeaveActivity={handleLeave}
             onBack={goBack}
           />
@@ -277,38 +436,80 @@ function App() {
       case 'editProfile':
         return <EditProfile profile={profile} onSave={handleSaveProfile} onBack={goBack} />
       case 'privacy':
-        return <PrivacySettings values={privacy} onToggle={togglePrivacy} onBack={goBack} />
-      case 'notifications':
         return (
-          <NotificationSettings values={notifications} onToggle={toggleNotification} onBack={goBack} />
+          <PrivacySettings
+            values={privacy}
+            onToggle={(key) => setPrivacy({ ...privacy, [key]: !privacy[key] })}
+            onBack={goBack}
+          />
         )
+      case 'notificationSettings':
+        return (
+          <NotificationSettings
+            values={notificationSettings}
+            onToggle={(key) => setNotificationSettings({ ...notificationSettings, [key]: !notificationSettings[key] })}
+            onBack={goBack}
+          />
+        )
+      case 'explore':
       default:
-        return <Home {...feedProps} />
+        return (
+          <Explore
+            {...loadProps}
+            activities={activities}
+            events={campusEvents.filter((event) => !isPast(event))}
+            students={otherStudents}
+            currentUser={profile}
+            getUser={getUser}
+            interestedEventIds={interestedEventIds}
+            pendingId={pendingId}
+            onOpenActivity={openActivity}
+            onOpenEvent={setSelectedEventId}
+            onJoin={handleJoin}
+          />
+        )
     }
   }
 
   return (
-    <div className="app">
-      <Navbar activeTab={activeTab} onNavigate={switchTab} />
-      <main className="main">
-        <DataModeBanner />
-        {renderView()}
-      </main>
+    <ConnectionsContext.Provider value={connectionActions}>
+      <div className="app">
+        <AppHeader
+          activeTab={rootTab}
+          onNavigate={switchTab}
+          unreadCount={connections.unreadCount}
+          onOpenNotifications={openNotifications}
+          onOpenMessages={() => switchTab('messages')}
+        />
+        <main className="main">
+          {view === 'explore' && <DataModeBanner />}
+          {renderView()}
+        </main>
+        <BottomNav activeTab={rootTab} onNavigate={switchTab} />
 
-      {selectedEvent && (
-        <Modal title={selectedEvent.title} onClose={closeEvent}>
-          <EventDetails
-            event={selectedEvent}
-            isInterested={interestedEventIds.includes(selectedEvent.id)}
-            onToggleInterested={toggleInterested}
+        {selectedEvent && (
+          <Modal title={selectedEvent.title} onClose={closeEvent}>
+            <EventDetails
+              event={selectedEvent}
+              isInterested={interestedEventIds.includes(selectedEvent.id)}
+              onToggleInterested={toggleInterested}
+            />
+          </Modal>
+        )}
+
+        {confirm && <ConfirmSheet {...confirm} onClose={closeConfirm} />}
+
+        {notice && (
+          <Toast
+            key={notice.id}
+            message={notice.text}
+            type={notice.type}
+            action={notice.action}
+            onClose={hideNotice}
           />
-        </Modal>
-      )}
-
-      {notice && (
-        <Toast key={notice.id} message={notice.text} type={notice.type} onClose={hideNotice} />
-      )}
-    </div>
+        )}
+      </div>
+    </ConnectionsContext.Provider>
   )
 }
 

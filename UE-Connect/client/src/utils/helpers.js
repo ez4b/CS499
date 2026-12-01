@@ -104,3 +104,38 @@ export function shortName(name) {
 export function currentTimeLabel() {
   return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
+
+// "Fri, Dec 4 · 7:00 PM" (uses Today / Tomorrow when it applies)
+export function formatWhen(item) {
+  return `${formatDate(item.date)} · ${formatTime(item.time)}`
+}
+
+// Upcoming within the next 7 days (used for the "this week" list on Explore).
+export function isThisWeek(item) {
+  return !isPast(item) && item.date <= daysFromToday(6)
+}
+
+// "Senior · Computer Science"
+export function personSubtitle(person) {
+  return [person.classYear, person.major].filter(Boolean).join(' · ')
+}
+
+// "3 spots left", "1 spot left", "Full"
+export function spotsLabel(left) {
+  if (left === 0) return 'Full'
+  return `${left} ${left === 1 ? 'spot' : 'spots'} left`
+}
+
+// SQLite timestamps ("2026-12-01 18:30:00", UTC) -> "Joined 5 min ago"
+export function timeAgo(timestamp) {
+  if (!timestamp) return ''
+  const date = new Date(timestamp.includes('T') ? timestamp : `${timestamp.replace(' ', 'T')}Z`)
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000)
+  if (Number.isNaN(minutes)) return ''
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.round(hours / 24)
+  return `${days}d ago`
+}

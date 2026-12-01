@@ -44,5 +44,24 @@ export default function useConversations(currentUserId) {
     return newConversation.id
   }
 
-  return { conversations, sendMessage, openDirectConversation }
+  // Finds the group chat for an activity, or creates an empty one.
+  function openGroupConversation(activity) {
+    const existing = conversations.find(
+      (conversation) => conversation.type === 'group' && conversation.activityId === activity.id,
+    )
+    if (existing) return existing.id
+
+    const newConversation = {
+      id: `g${Date.now()}`,
+      type: 'group',
+      name: `${activity.title} chat`,
+      activityId: activity.id,
+      memberIds: [activity.hostId, ...activity.participantIds],
+      messages: [],
+    }
+    setConversations((current) => [newConversation, ...current])
+    return newConversation.id
+  }
+
+  return { conversations, sendMessage, openDirectConversation, openGroupConversation }
 }

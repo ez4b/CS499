@@ -353,6 +353,7 @@ Defined in `server/src/db/schema.js`. Foreign keys are enforced with `PRAGMA for
 | name | TEXT | Required |
 | email | TEXT | Required, unique |
 | class_year | TEXT | First-year, Sophomore, Junior, Senior, or Graduate (CHECK) |
+| major | TEXT | e.g. "Computer Science" (shown as "Senior · Computer Science") |
 | bio | TEXT | Defaults to `''` |
 | created_at | TEXT | Defaults to the current time |
 
@@ -430,7 +431,7 @@ npm run build     # production build
 ```
 
 **Manual end-to-end check:** start both servers, then:
-1. Join "Basketball at Carson": the count goes from 3/8 to 4/8.
+1. Join "Basketball Night": the count goes from 3 of 6 to 4 of 6.
 2. Create an activity, edit it, and cancel it from My Activities.
 3. Reload the page and confirm the changes are still there.
 4. Stop and restart the server and confirm again.
@@ -451,6 +452,59 @@ The production build has no `VITE_API_URL`, so the live site runs in demo mode. 
 
 - **The backend isn't hosted.** The database-backed version runs locally, and the GitHub Pages site uses demo mode.
 - **No real login.** The app acts as a fixed demo student (`X-Demo-User-Id`), and nothing is secured.
-- **Only activities use the database.** Messages, profiles, campus events, the map, and the settings are still prototype features using mock data and React state.
+- **Only activities use the database.** Connections, messages, notifications, profile edits, campus events, the map, and the settings are still prototype features using mock data and React state.
 - **Fixed sample dates.** Seed dates are set when the database is created, so they become "past" over time. `npm run db:reset` refreshes them.
 - **Server time zone.** Dates are compared in the server's local time zone, which is fine for a single-campus app.
+
+## Figma Design Update
+
+After Milestone 3, I redesigned the React interface to match our CS 350 Figma digital prototype. The Express API, the SQLite database, and the activity workflows stayed the same. Only the screens and the prototype-only features around them changed.
+
+### What changed in the UI
+
+- **Navigation:** a compact header with **UE Connect**, a notification bell (with an unread count), and a messages icon. Phones get a bottom bar with **Explore**, a raised purple **Create** button, and **Profile**. On desktop (900px and wider), the same links move into the header and the content stays in a centered column.
+- **Explore:**
+  - "Search activities or people", plus category chips with icons.
+  - A collapsible **Up next for you** list of the activities you're going to or hosting.
+  - **N activities this week**: rounded rows with a category icon, location, date, and a green, orange, or gray spots pill.
+  - The chevron on a row expands it to show who's going (with Connect buttons) and a **Join · N spots left** button.
+  - Campus events and the campus map from Milestone 2 are still here, behind a List / Map switch.
+- **Activity details:**
+  - A "You're going to …" banner and an "N of M going / N spots left" bar.
+  - **Group chat** and **Leave activity** buttons.
+  - A collapsible **Who's going** list with a tip box and Connect buttons.
+  - Leaving shows a snackbar with **Undo**.
+- **New activity:**
+  - "Fields marked * are required", category chips, and date and time dropdowns.
+  - A location dropdown and an **Available spots** stepper (− 3 +). Spots don't count the host, so the database's `max_participants` is spots + 1.
+  - Red inline errors such as "Add a title so people know what the activity is."
+  - Posting leads to an **Activity posted** screen.
+- **Manage activity (host):**
+  - Who's going, with "Joined 5 min ago" taken from `activity_participants.joined_at`, plus "Waiting for N more…" and a group chat row.
+  - **Edit**, and **Cancel activity** with a bottom-sheet confirmation.
+- **Connections (simulated):**
+  - **+ Connect** → **Pending ✕** → **Connected**. Cancel-request and remove-connection confirmations use bottom sheets.
+  - Requests you send are accepted automatically after a few seconds so the whole Figma flow can be demonstrated.
+  - Incoming requests can be accepted or declined from your profile or from Notifications.
+- **Student profiles:**
+  - Avatar, year · major, and a Send connect request / Request pending / Connected button.
+  - About, Interests, and Going together.
+- **Your profile:** About, Interests, connect requests, Connections, My activities (Hosting / Joined / Past), Edit profile (including major), and Privacy and Notification settings.
+- **Notifications:** connection updates and activity updates, **Clear all**, and a "You're all caught up" empty state.
+- **Messages:** a conversation list from the header icon, and full-screen chats such as "Basketball Night chat" with a **Message the group** box.
+
+### Saved in the database vs. prototype only
+
+| Feature | Where the data lives |
+| --- | --- |
+| Browse, search, and filter activities; activity details | SQLite via `GET /api/activities` and `GET /api/activities/:id` |
+| Create, edit, and cancel activities | SQLite via `POST`, `PATCH`, and `DELETE /api/activities` |
+| Join, leave, participant counts, and "Joined X ago" | SQLite via `POST` / `DELETE /api/activities/:id/join` |
+| Student names, class years, and majors on activities | SQLite `users` table (returned with each activity) |
+| Connections, connect requests, and notifications | **Simulated** in React state (reset on reload) |
+| Messages and group chats | **Prototype** data in React state |
+| Profile edits, interests, settings, campus events, map | **Prototype** data in React state |
+
+On GitHub Pages everything runs in demo mode (see the yellow banner on Explore), because no backend is hosted.
+
+The sample data now uses the people and activities from the Figma prototype: Basketball Night, Study Night, Movie Night, Roman S., Kofi A., Emma L., Adilet S., and others. If you already have a local database from Milestone 3, run `npm run db:reset` in `server/` to load the new sample data. The server also adds the new `major` column to older databases automatically.

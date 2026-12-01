@@ -5,10 +5,12 @@ import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { classYears, interestOptions } from '../data/mockData.js'
 
-// Edit Profile: changes are kept in local state until "Save Changes" is pressed.
+// Edit profile: changes are kept in local state until "Save changes" is pressed.
+// (Profile edits are a prototype feature and stay in the browser.)
 function EditProfile({ profile, onSave, onBack }) {
   const [name, setName] = useState(profile.name)
   const [classYear, setClassYear] = useState(profile.classYear)
+  const [major, setMajor] = useState(profile.major || '')
   const [bio, setBio] = useState(profile.bio)
   const [interests, setInterests] = useState(profile.interests)
   const [nameError, setNameError] = useState('')
@@ -16,23 +18,23 @@ function EditProfile({ profile, onSave, onBack }) {
   function handleSubmit(event) {
     event.preventDefault()
     if (!name.trim()) {
-      setNameError('Display name cannot be empty.')
+      setNameError('Add your name so people know who you are.')
       return
     }
-    onSave({ name: name.trim(), classYear, bio: bio.trim(), interests })
+    onSave({ name: name.trim(), classYear, major: major.trim(), bio: bio.trim(), interests })
   }
 
   return (
     <div className="view view-narrow">
-      <PageHeader title="Edit Profile" onBack={onBack} />
+      <PageHeader title="Edit profile" onBack={onBack} />
 
-      <form className="card form" onSubmit={handleSubmit} noValidate>
+      <form className="form" onSubmit={handleSubmit} noValidate>
         <div className="edit-avatar">
-          <Avatar name={name || '?'} size="lg" />
-          <span className="muted small">Profile photos are planned for a later milestone.</span>
+          <Avatar name={name || '?'} id={profile.id} size="xl" />
+          <span className="muted small">Profile photos are planned for a later version.</span>
         </div>
 
-        <FormField id="displayName" label="Display Name" error={nameError}>
+        <FormField id="displayName" label="Display name" required error={nameError}>
           <input
             id="displayName"
             value={name}
@@ -43,35 +45,42 @@ function EditProfile({ profile, onSave, onBack }) {
           />
         </FormField>
 
-        <FormField id="classYear" label="Class Year">
-          <select id="classYear" value={classYear} onChange={(event) => setClassYear(event.target.value)}>
-            {classYears.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <div className="input-pair">
+          <FormField id="classYear" label="Class year">
+            <select id="classYear" value={classYear} onChange={(event) => setClassYear(event.target.value)}>
+              {classYears.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField id="major" label="Major">
+            <input id="major" value={major} onChange={(event) => setMajor(event.target.value)} />
+          </FormField>
+        </div>
 
-        <FormField id="bio" label="Bio" hint={`${bio.length}/150 characters`}>
+        <FormField id="bio" label="About" hint={`${bio.length}/150 characters`}>
           <textarea
             id="bio"
             rows="3"
             maxLength={150}
             value={bio}
             onChange={(event) => setBio(event.target.value)}
-            placeholder="A short intro, like your major or residence hall"
+            placeholder="A short intro, like what you're up for after class"
           />
         </FormField>
 
         <div className="form-field">
-          <span className="field-label">Interests</span>
+          <span className="field-label" id="interests-label">
+            Interests
+          </span>
           <FilterChips
             multiple
             options={interestOptions}
             selected={interests}
             onChange={setInterests}
-            label="Interests"
+            labelledBy="interests-label"
           />
         </div>
 
@@ -80,7 +89,7 @@ function EditProfile({ profile, onSave, onBack }) {
             Cancel
           </button>
           <button type="submit" className="button">
-            Save Changes
+            Save changes
           </button>
         </div>
       </form>

@@ -1,44 +1,38 @@
 import Avatar from '../components/Avatar.jsx'
+import ConnectButton from '../components/ConnectButton.jsx'
+import Icon from '../components/Icon.jsx'
 import MenuLink from '../components/MenuLink.jsx'
-import PageHeader from '../components/PageHeader.jsx'
+import PersonRow from '../components/PersonRow.jsx'
+import { personSubtitle } from '../utils/helpers.js'
 
-// The current student's profile and links to the account screens.
-function Profile({ profile, privacy, activityCounts, onNavigate }) {
+// The current student's profile (Figma: own profile with connections and interests).
+function Profile({ profile, privacy, connectedPeople, incomingPeople, activityCounts, onNavigate, onDecline }) {
   return (
     <div className="view view-narrow">
-      <PageHeader title="Profile" />
+      <section className="profile-hero">
+        <Avatar name={profile.name} id={profile.id} size="xl" />
+        <h1 className="profile-name">{profile.name}</h1>
+        <p className="muted">{personSubtitle(profile)}</p>
+        <button type="button" className="button button-outline" onClick={() => onNavigate('editProfile')}>
+          <Icon name="edit" size={16} />
+          Edit profile
+        </button>
+      </section>
 
-      <section className="card profile-card">
-        <div className="profile-top">
-          <Avatar name={profile.name} size="lg" />
-          <div>
-            <h2 className="profile-name">{profile.name}</h2>
-            <p className="muted">{profile.classYear} • UE</p>
-            {profile.bio && <p className="profile-bio">{profile.bio}</p>}
-          </div>
-        </div>
+      {profile.bio && (
+        <section className="profile-section">
+          <h2 className="list-label">About</h2>
+          <p>{profile.bio}</p>
+        </section>
+      )}
 
-        <div className="profile-stats">
-          <div>
-            <strong>{activityCounts.hosting}</strong>
-            <span>Hosting</span>
-          </div>
-          <div>
-            <strong>{activityCounts.joined}</strong>
-            <span>Joined</span>
-          </div>
-          <div>
-            <strong>{activityCounts.past}</strong>
-            <span>Past</span>
-          </div>
-        </div>
-
-        <h3 className="section-title">
+      <section className="profile-section">
+        <h2 className="list-label">
           Interests
-          {!privacy.showInterests && <span className="badge">Hidden from others</span>}
-        </h3>
+          {!privacy.showInterests && <span className="pill pill-gray">Hidden from others</span>}
+        </h2>
         {profile.interests.length === 0 ? (
-          <p className="muted">No interests selected yet.</p>
+          <p className="muted small">No interests yet. Add some in Edit profile.</p>
         ) : (
           <div className="chip-row">
             {profile.interests.map((interest) => (
@@ -50,12 +44,76 @@ function Profile({ profile, privacy, activityCounts, onNavigate }) {
         )}
       </section>
 
-      <nav className="card menu" aria-label="Profile options">
-        <MenuLink title="My Activities" description="Hosting • Joined • Past" onClick={() => onNavigate('myActivities')} />
-        <MenuLink title="Edit Profile" description="Name, year, bio, interests" onClick={() => onNavigate('editProfile')} />
-        <MenuLink title="Privacy & Settings" description="Discovery and profile visibility" onClick={() => onNavigate('privacy')} />
-        <MenuLink title="Notifications" description="Activity and message alerts" onClick={() => onNavigate('notifications')} />
-      </nav>
+      {incomingPeople.length > 0 && (
+        <section className="profile-section">
+          <h2 className="list-label">Connect requests ({incomingPeople.length})</h2>
+          <div className="card list-card">
+            {incomingPeople.map((person) => (
+              <PersonRow
+                key={person.id}
+                person={person}
+                action={
+                  <span className="button-pair">
+                    <ConnectButton person={person} />
+                    <button type="button" className="pill-button decline" onClick={() => onDecline(person)}>
+                      Decline
+                    </button>
+                  </span>
+                }
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="profile-section">
+        <h2 className="list-label">Connections ({connectedPeople.length})</h2>
+        {connectedPeople.length === 0 ? (
+          <p className="muted small">No connections yet. Tap + Connect on someone going to the same activity.</p>
+        ) : (
+          <div className="card list-card">
+            {connectedPeople.map((person) => (
+              <PersonRow key={person.id} person={person} />
+            ))}
+          </div>
+        )}
+        <p className="muted small section-note">
+          Connections are simulated in this prototype and are not saved to the database yet.
+        </p>
+      </section>
+
+      <section className="profile-section">
+        <h2 className="list-label">My activities</h2>
+        <nav className="card menu" aria-label="My activities">
+          <MenuLink
+            title="Hosting"
+            description={`${activityCounts.hosting} upcoming`}
+            onClick={() => onNavigate('myActivities', 'hosting')}
+          />
+          <MenuLink
+            title="Joined"
+            description={`${activityCounts.joined} upcoming`}
+            onClick={() => onNavigate('myActivities', 'joined')}
+          />
+          <MenuLink
+            title="Past"
+            description={`${activityCounts.past} finished or canceled`}
+            onClick={() => onNavigate('myActivities', 'past')}
+          />
+        </nav>
+      </section>
+
+      <section className="profile-section">
+        <h2 className="list-label">Settings</h2>
+        <nav className="card menu" aria-label="Settings">
+          <MenuLink title="Privacy" description="Discovery and profile visibility" onClick={() => onNavigate('privacy')} />
+          <MenuLink
+            title="Notifications"
+            description="Activity and message alerts"
+            onClick={() => onNavigate('notificationSettings')}
+          />
+        </nav>
+      </section>
     </div>
   )
 }

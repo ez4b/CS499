@@ -1,40 +1,99 @@
-import { formatDate, formatTime, getSpots, shortName } from '../utils/helpers.js'
+import { formatWhen, getSpots, spotsLabel } from '../utils/helpers.js'
+import CategoryTile from './CategoryTile.jsx'
+import Icon from './Icon.jsx'
+import PersonRow from './PersonRow.jsx'
+import SpotsPill from './SpotsPill.jsx'
 
-// Card that summarizes one activity. Clicking it opens Activity Details.
-// Extra buttons (Edit, Cancel, Leave, ...) can be passed in as children.
-function ActivityCard({ activity, host, currentUserId, highlight, onOpen, children }) {
+// Rounded activity row from the Figma Explore screen: category tile, title,
+// location, date/time, and a spots pill. Tapping the row opens the activity.
+// When `expandable`, the chevron opens an inline preview with who's going and a Join button.
+// Extra buttons (Leave, Manage, ...) can be passed as children.
+function ActivityCard({
+  activity,
+  currentUserId,
+  getUser,
+  onOpen,
+  expandable = false,
+  expanded = false,
+  onToggle,
+  onJoin,
+  isBusy = false,
+  children,
+}) {
   const { going, max, left } = getSpots(activity)
   const isHost = activity.hostId === currentUserId
   const isJoined = activity.participantIds.includes(currentUserId)
   const isCanceled = activity.status === 'canceled'
+  const isMine = isHost || isJoined
 
-  let statusBadge = null
-  if (isCanceled) statusBadge = <span className="badge badge-danger">Canceled</span>
-  else if (isHost) statusBadge = <span className="badge badge-solid">Hosting</span>
-  else if (isJoined) statusBadge = <span className="badge badge-solid">Joined</span>
-  else if (highlight) statusBadge = <span className="badge">For you</span>
+  let note = null
+  if (isCanceled) note = <span className="row-note danger">Canceled</span>
+  else if (isHost) note = <span className="row-note">You&apos;re hosting</span>
+  else if (isJoined) note = <span className="row-note">You&apos;re going</span>
 
   return (
-    <article className={`card activity-card${isCanceled ? ' is-canceled' : ''}`}>
-      <button type="button" className="card-main" onClick={() => onOpen(activity.id)}>
-        <div className="card-top">
-          <span className={`category-tag category-${activity.category.toLowerCase()}`}>
-            {activity.category}
+    <article className={`activity-row${expanded ? ' expanded' : ''}${isCanceled ? ' is-canceled' : ''}`}>
+      <div className="row-main">
+        <button type="button" className="row-open" onClick={() => onOpen(activity.id)}>
+          <CategoryTile category={activity.category} />
+          <span className="row-text">
+            <span className="row-title">{activity.title}</span>
+            <span className="row-meta">
+              <Icon name="mapPin" size={14} />
+              {activity.location}
+            </span>
+            <span className="row-meta">
+              <Icon name="calendar" size={14} />
+              {formatWhen(activity)}
+            </span>
+            {note}
           </span>
-          {statusBadge}
+        </button>
+
+        <div className="row-side">
+          {isMine && !isCanceled ? (
+            <span className="pill pill-purple">
+              {going}/{max} going
+            </span>
+          ) : (
+            !isCanceled && <SpotsPill left={left} />
+          )}
+          {expandable && (
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => onToggle(activity.id)}
+              aria-expanded={expanded}
+              aria-label={expanded ? `Hide details for ${activity.title}` : `Show who's going to ${activity.title}`}
+            >
+              <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} />
+            </button>
+          )}
         </div>
-        <h3 className="card-title">{activity.title}</h3>
-        <p className="card-meta">
-          {formatDate(activity.date)} • {formatTime(activity.time)} • {activity.location}
-        </p>
-        <div className="card-bottom">
-          <span className="muted">Hosted by {host ? shortName(host.name) : 'Unknown'}</span>
-          <span className={`spots${left === 0 ? ' spots-full' : ''}`}>
-            {going}/{max} going{left === 0 ? ' • Full' : ` • ${left} left`}
-          </span>
+      </div>
+
+      {expanded && (
+        <div className="row-expanded">
+          <p className="row-description">{activity.description}</p>
+          <p className="list-label">Who&apos;s going ({going})</p>
+          <PersonRow person={getUser(activity.hostId)} badge="HOST" />
+          {activity.participantIds.map((id) => (
+            <PersonRow key={id} person={getUser(id)} />
+          ))}
+          {!isMine && (
+            <button
+              type="button"
+              className="button full-width"
+              disabled={left === 0 || isBusy}
+              onClick={() => onJoin(activity)}
+            >
+              {isBusy ? 'Joining...' : left === 0 ? 'Activity full' : `Join · ${spotsLabel(left)}`}
+            </button>
+          )}
         </div>
-      </button>
-      {children && <div className="card-actions">{children}</div>}
+      )}
+
+      {children && <div className="row-actions">{children}</div>}
     </article>
   )
 }

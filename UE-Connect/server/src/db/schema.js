@@ -14,6 +14,7 @@ const SCHEMA = `
     name        TEXT    NOT NULL CHECK (length(trim(name)) > 0),
     email       TEXT    NOT NULL UNIQUE,
     class_year  TEXT    NOT NULL CHECK (class_year IN (${list(CLASS_YEARS)})),
+    major       TEXT    NOT NULL DEFAULT '',
     bio         TEXT    NOT NULL DEFAULT '',
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
   );
@@ -48,6 +49,15 @@ const SCHEMA = `
 
 export function createSchema() {
   db.exec(SCHEMA);
+  migrate();
+}
+
+// Small migrations for databases created by an older version of the schema.
+function migrate() {
+  const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
+  if (!userColumns.includes('major')) {
+    db.exec("ALTER TABLE users ADD COLUMN major TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 // Used by "npm run db:reset" to start over with fresh sample data.

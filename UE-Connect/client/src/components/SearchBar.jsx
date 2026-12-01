@@ -1,7 +1,9 @@
+import Icon from './Icon.jsx'
+
 function SearchBar({ value, onChange, placeholder = 'Search...' }) {
   return (
     <div className="search-bar">
-      <span className="search-icon" aria-hidden="true">⌕</span>
+      <Icon name="search" size={18} className="search-icon" />
       <input
         type="text"
         value={value}
@@ -10,13 +12,8 @@ function SearchBar({ value, onChange, placeholder = 'Search...' }) {
         aria-label={placeholder}
       />
       {value && (
-        <button
-          type="button"
-          className="search-clear"
-          onClick={() => onChange('')}
-          aria-label="Clear search"
-        >
-          ×
+        <button type="button" className="search-clear" onClick={() => onChange('')} aria-label="Clear search">
+          <Icon name="x" size={16} />
         </button>
       )}
     </div>

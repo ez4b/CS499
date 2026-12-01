@@ -1,322 +1,142 @@
-// Mock data for the UE Connect prototype (used in demo mode).
-// When the Express API is running, activities come from SQLite instead.
-// Without it (e.g. on GitHub Pages) everything the app shows starts here and is
-// then copied into React state (see App.jsx and the hooks folder).
+// Mock data for the UE Connect prototype.
 //
-// The structure follows the data requirements from Milestone 1:
-// users, interests, activity categories, activities (with participants),
-// messages, campus events, and user settings.
+// Activities: when the Express API is running they come from SQLite instead.
+// This copy is only used in demo mode (e.g. GitHub Pages, where no server runs).
+// Ids match the database seed (server/src/db/seed.js), so both modes line up.
+//
+// Everything else here (interests, connections, messages, notifications,
+// campus events, settings) is prototype-only data kept in React state.
 
 import { daysFromToday } from '../utils/helpers.js'
 
-// The student who is "logged in" to the prototype.
+// The student who is "logged in" (demo user, not real authentication).
 export const CURRENT_USER_ID = 1
 
-export const interestOptions = ['Study', 'Sports', 'Food', 'Gaming', 'Fitness', 'Events']
+export const activityCategories = ['Sports', 'Study', 'Social', 'Food', 'Fitness', 'Gaming']
 
-export const activityCategories = ['Study', 'Sports', 'Food', 'Fitness', 'Gaming', 'Social']
+export const interestOptions = [
+  'Basketball',
+  'Soccer',
+  'Ping pong',
+  'Coding',
+  'Study groups',
+  'Fitness',
+  'Running',
+  'Food',
+  'Gaming',
+  'Movies',
+]
 
 export const classYears = ['First-year', 'Sophomore', 'Junior', 'Senior', 'Graduate']
 
 export const users = [
-  {
-    id: 1,
-    name: 'Bakhrom N.',
-    email: 'bn000@evansville.edu',
-    classYear: 'Senior',
-    bio: 'CS student • Hale Hall',
-    interests: ['Study', 'Sports', 'Fitness'],
-  },
-  {
-    id: 2,
-    name: 'Alex Johnson',
-    email: 'aj001@evansville.edu',
-    classYear: 'Junior',
-    bio: 'Exercise science major. Always down for a pickup game.',
-    interests: ['Sports', 'Fitness'],
-  },
-  {
-    id: 3,
-    name: 'Emma Rodriguez',
-    email: 'er002@evansville.edu',
-    classYear: 'Sophomore',
-    bio: 'Math major who loves a good study group and coffee.',
-    interests: ['Study', 'Food'],
-  },
-  {
-    id: 4,
-    name: 'Tyler Morgan',
-    email: 'tm003@evansville.edu',
-    classYear: 'Junior',
-    bio: 'Mechanical engineering. Basketball and video games.',
-    interests: ['Sports', 'Gaming'],
-  },
-  {
-    id: 5,
-    name: 'Maya Patel',
-    email: 'mp004@evansville.edu',
-    classYear: 'First-year',
-    bio: 'New to Evansville and trying to meet people!',
-    interests: ['Food', 'Events', 'Study'],
-  },
-  {
-    id: 6,
-    name: 'Jordan Lee',
-    email: 'jl005@evansville.edu',
-    classYear: 'Senior',
-    bio: 'Nursing student. Gym most mornings.',
-    interests: ['Fitness', 'Study'],
-  },
-  {
-    id: 7,
-    name: 'Sophia Chen',
-    email: 'sc006@evansville.edu',
-    classYear: 'Sophomore',
-    bio: 'Ultimate frisbee and trying every food spot near campus.',
-    interests: ['Sports', 'Food'],
-  },
-  {
-    id: 8,
-    name: 'Marcus Williams',
-    email: 'mw007@evansville.edu',
-    classYear: 'Junior',
-    bio: 'Gaming club member. Soccer on weekends.',
-    interests: ['Gaming', 'Sports'],
-  },
-  {
-    id: 9,
-    name: 'Olivia Brooks',
-    email: 'ob008@evansville.edu',
-    classYear: 'First-year',
-    bio: 'Biology major and early-morning runner.',
-    interests: ['Fitness', 'Events'],
-  },
+  { id: 1, name: 'Bakhrom N.', classYear: 'Senior', major: 'Computer Science', bio: 'New to pickup basketball. Down for a game after class.', interests: ['Basketball', 'Coding', 'Soccer'] },
+  { id: 2, name: 'Roman Sanders', classYear: 'Senior', major: 'Exercise Science', bio: 'Runs pickup basketball most Fridays. All levels welcome.', interests: ['Basketball', 'Fitness', 'Running'] },
+  { id: 3, name: 'Kofi Asante', classYear: 'Sophomore', major: 'Mechanical Engineering', bio: 'Engineering student who always brings an extra ball.', interests: ['Basketball', 'Gaming', 'Soccer'] },
+  { id: 4, name: 'Emma Lewis', classYear: 'Junior', major: 'Mathematics', bio: 'Study groups, coffee, and the occasional ping pong match.', interests: ['Study groups', 'Ping pong', 'Food'] },
+  { id: 5, name: 'Adilet Seitkali', classYear: 'Senior', major: 'Computer Science', bio: 'Basketball, ping pong, and soccer on weekends.', interests: ['Basketball', 'Ping pong', 'Soccer'] },
+  { id: 6, name: 'Tyler King', classYear: 'Junior', major: 'Business Administration', bio: 'Gamer and intramural soccer player.', interests: ['Gaming', 'Soccer'] },
+  { id: 7, name: 'Maya Patel', classYear: 'First-year', major: 'Biology', bio: 'New to Evansville and trying to meet people!', interests: ['Food', 'Study groups', 'Movies'] },
+  { id: 8, name: 'Jordan Lee', classYear: 'Senior', major: 'Nursing', bio: 'Gym most mornings, movies most weekends.', interests: ['Fitness', 'Movies'] },
+  { id: 9, name: 'Olivia Brooks', classYear: 'Sophomore', major: 'Psychology', bio: 'Early-morning runner and movie night regular.', interests: ['Running', 'Movies'] },
 ]
 
-// Campus locations used by the Create form suggestions and the Explore map.
-// x and y are percentages on the simplified campus map (not to scale).
+// Campus spots for the location dropdown on the New activity form.
+export const locationOptions = [
+  'Carson Center',
+  'Fitness Center',
+  'Hale Hall',
+  'Hale Hall Lounge',
+  'E3 Dining',
+  'Eykamp Hall',
+  'Ridgway University Center',
+  'The Oval',
+  'University Library',
+  'University Library, 2nd floor',
+]
+
+// Pins on the simplified campus map. x and y are percentages (not to scale).
+// An activity shows on a pin when its location contains the pin's name.
 export const campusLocations = [
-  { id: 'library', name: 'Library', x: 22, y: 18 },
+  { id: 'library', name: 'University Library', x: 22, y: 18 },
   { id: 'carson', name: 'Carson Center', x: 74, y: 30 },
   { id: 'hale', name: 'Hale Hall', x: 42, y: 40 },
   { id: 'e3', name: 'E3 Dining', x: 40, y: 70 },
   { id: 'eykamp', name: 'Eykamp Hall', x: 18, y: 58 },
   { id: 'fitness', name: 'Fitness Center', x: 64, y: 55 },
+  { id: 'ridgway', name: 'Ridgway University Center', x: 58, y: 14 },
   { id: 'oval', name: 'The Oval', x: 80, y: 82 },
 ]
 
-// Each activity has a host plus a list of participant ids (not including the host).
-// status is "active" or "canceled", matching the Milestone 1 data requirements.
+// Same shape the app uses for API data. maxParticipants includes the host.
 export const activities = [
-  {
-    id: 'a1',
-    title: 'Basketball at Carson',
-    category: 'Sports',
-    date: daysFromToday(0),
-    time: '19:00',
-    location: 'Carson Center',
-    description: 'Casual basketball game. All skill levels are welcome.',
-    hostId: 2,
-    participantIds: [3, 4],
-    maxParticipants: 8,
-    status: 'active',
-  },
-  {
-    id: 'a2',
-    title: 'Study Group',
-    category: 'Study',
-    date: daysFromToday(0),
-    time: '20:00',
-    location: 'Library',
-    description: 'Reviewing for the Calculus II exam on the second floor. Bring your practice problems.',
-    hostId: 3,
-    participantIds: [5, 6],
-    maxParticipants: 6,
-    status: 'active',
-  },
-  {
-    id: 'a3',
-    title: 'Lunch at E3',
-    category: 'Food',
-    date: daysFromToday(1),
-    time: '12:00',
-    location: 'E3 Dining',
-    description: 'Grabbing lunch between classes. Come say hi!',
-    hostId: 5,
-    participantIds: [7, 2],
-    maxParticipants: 3,
-    status: 'active',
-  },
-  {
-    id: 'a4',
-    title: 'Gym Workout',
-    category: 'Fitness',
-    date: daysFromToday(1),
-    time: '17:30',
-    location: 'Fitness Center',
-    description: 'Upper body day. Happy to spot or show beginners around the equipment.',
-    hostId: 6,
-    participantIds: [1, 8],
-    maxParticipants: 4,
-    status: 'active',
-  },
-  {
-    id: 'a5',
-    title: 'Morning Run Around Campus',
-    category: 'Fitness',
-    date: daysFromToday(2),
-    time: '07:00',
-    location: 'The Oval',
-    description: 'Easy 2-3 mile loop around campus. Conversational pace.',
-    hostId: 1,
-    participantIds: [2, 9],
-    maxParticipants: 6,
-    status: 'active',
-  },
-  {
-    id: 'a6',
-    title: 'Coffee & Homework',
-    category: 'Study',
-    date: daysFromToday(2),
-    time: '10:00',
-    location: 'Library',
-    description: 'Quiet homework session. Any class, any major.',
-    hostId: 9,
-    participantIds: [3],
-    maxParticipants: 4,
-    status: 'active',
-  },
-  {
-    id: 'a7',
-    title: 'Smash Bros Night',
-    category: 'Gaming',
-    date: daysFromToday(3),
-    time: '19:30',
-    location: 'Hale Hall',
-    description: 'Bringing a Switch and extra controllers to the lounge.',
-    hostId: 8,
-    participantIds: [4, 7, 9],
-    maxParticipants: 8,
-    status: 'active',
-  },
-  {
-    id: 'a8',
-    title: 'Frisbee on the Oval',
-    category: 'Sports',
-    date: daysFromToday(4),
-    time: '16:00',
-    location: 'The Oval',
-    description: 'Throwing a frisbee around, maybe a short game if enough people come.',
-    hostId: 7,
-    participantIds: [],
-    maxParticipants: 10,
-    status: 'active',
-  },
-  // Past activities (show up under My Activities > Past)
-  {
-    id: 'a9',
-    title: 'Pickup Soccer',
-    category: 'Sports',
-    date: daysFromToday(-3),
-    time: '16:30',
-    location: 'The Oval',
-    description: 'Small-sided game, 5v5.',
-    hostId: 1,
-    participantIds: [2, 4, 8],
-    maxParticipants: 10,
-    status: 'active',
-  },
-  {
-    id: 'a10',
-    title: 'Dinner at E3',
-    category: 'Food',
-    date: daysFromToday(-2),
-    time: '18:00',
-    location: 'E3 Dining',
-    description: 'Dinner after the late lab.',
-    hostId: 3,
-    participantIds: [1, 5],
-    maxParticipants: 6,
-    status: 'active',
-  },
+  { id: 1, title: 'Basketball Night', category: 'Sports', date: daysFromToday(3), time: '19:00', location: 'Carson Center', description: 'Pickup basketball on the full court. All skill levels welcome.', hostId: 2, participantIds: [5, 3], maxParticipants: 6, status: 'active' },
+  { id: 2, title: 'Study Night', category: 'Study', date: daysFromToday(4), time: '14:00', location: 'University Library, 2nd floor', description: 'Group study session for finals. Bring whatever you are working on.', hostId: 4, participantIds: [7], maxParticipants: 6, status: 'active' },
+  { id: 3, title: 'Movie Night', category: 'Social', date: daysFromToday(5), time: '18:00', location: 'Hale Hall Lounge', description: 'Watching a comedy on the big screen. Snacks provided.', hostId: 9, participantIds: [8], maxParticipants: 12, status: 'active' },
+  { id: 4, title: 'Lunch at E3', category: 'Food', date: daysFromToday(1), time: '12:00', location: 'E3 Dining', description: 'Grabbing lunch between classes. Come say hi!', hostId: 7, participantIds: [6, 2], maxParticipants: 3, status: 'active' },
+  { id: 5, title: 'Gym Workout', category: 'Fitness', date: daysFromToday(1), time: '17:30', location: 'Fitness Center', description: 'Upper body day. Happy to spot or show beginners around.', hostId: 8, participantIds: [3, 6], maxParticipants: 4, status: 'active' },
+  { id: 6, title: 'Morning Run', category: 'Fitness', date: daysFromToday(2), time: '07:00', location: 'The Oval', description: 'Easy 2-3 mile loop around campus at a conversational pace.', hostId: 9, participantIds: [2], maxParticipants: 6, status: 'active' },
+  { id: 7, title: 'Smash Bros Night', category: 'Gaming', date: daysFromToday(3), time: '19:30', location: 'Hale Hall', description: 'Bringing a Switch and extra controllers to the lounge.', hostId: 6, participantIds: [3, 5], maxParticipants: 8, status: 'active' },
+  { id: 8, title: 'Frisbee on the Oval', category: 'Sports', date: daysFromToday(6), time: '16:00', location: 'The Oval', description: 'Throwing a frisbee around, maybe a short game if enough people come.', hostId: 7, participantIds: [], maxParticipants: 10, status: 'active' },
+  { id: 9, title: 'Pickup Soccer', category: 'Sports', date: daysFromToday(-3), time: '16:30', location: 'The Oval', description: 'Small-sided game, 5v5.', hostId: 1, participantIds: [2, 3, 5], maxParticipants: 10, status: 'active' },
+  { id: 10, title: 'Dinner at E3', category: 'Food', date: daysFromToday(-2), time: '18:00', location: 'E3 Dining', description: 'Dinner after the late lab.', hostId: 4, participantIds: [1, 7], maxParticipants: 6, status: 'active' },
 ]
 
-// Sample campus events for the prototype. These are placeholders,
-// not an official University of Evansville event calendar.
+// Sample campus events. Placeholders, not an official UE event calendar.
 export const campusEvents = [
-  {
-    id: 'e1',
-    title: 'Fall Fest',
-    date: daysFromToday(5),
-    time: '18:00',
-    location: 'The Oval',
-    organizer: 'Student activities (sample)',
-    description: 'Food trucks, music, and lawn games for all students.',
-  },
-  {
-    id: 'e2',
-    title: 'Movie Night',
-    date: daysFromToday(6),
-    time: '20:00',
-    location: 'Eykamp Hall',
-    organizer: 'Residence life (sample)',
-    description: 'Free popcorn and a movie on the big screen.',
-  },
-  {
-    id: 'e3',
-    title: 'Ping Pong Tournament',
-    date: daysFromToday(9),
-    time: '18:00',
-    location: 'Hale Hall',
-    organizer: 'Hall council (sample)',
-    description: 'Single-elimination bracket. Sign up at the door, paddles provided.',
-  },
-  {
-    id: 'e4',
-    title: 'Late Night Pancakes',
-    date: daysFromToday(3),
-    time: '21:30',
-    location: 'E3 Dining',
-    organizer: 'Dining services (sample)',
-    description: 'A study break with pancakes before finals week.',
-  },
+  { id: 'e1', title: 'Late Night Pancakes', date: daysFromToday(2), time: '21:30', location: 'E3 Dining', organizer: 'Dining services (sample)', description: 'A finals-week study break with free pancakes.' },
+  { id: 'e2', title: 'Ping Pong Tournament', date: daysFromToday(4), time: '18:00', location: 'Hale Hall', organizer: 'Hall council (sample)', description: 'Single-elimination bracket. Sign up at the door, paddles provided.' },
+  { id: 'e3', title: 'Winter Fest', date: daysFromToday(8), time: '17:00', location: 'The Oval', organizer: 'Student activities (sample)', description: 'Hot chocolate, music, and lawn games before winter break.' },
 ]
 
-// Group chats belong to an activity; direct messages are between two students.
+// Group chats belong to an activity (activityId); direct messages are between two students.
 export const conversations = [
   {
     id: 'c1',
     type: 'group',
-    name: 'Basketball Group',
-    activityId: 'a1',
-    memberIds: [1, 2, 3, 4],
+    name: 'Basketball Night chat',
+    activityId: 1,
+    memberIds: [2, 3, 5],
     messages: [
-      { id: 'm1', senderId: 2, text: "Who's in for tonight?", time: '3:58 PM' },
-      { id: 'm2', senderId: 3, text: "I'll be there!", time: '4:05 PM' },
-      { id: 'm3', senderId: 2, text: 'Still good for 7?', time: '4:20 PM' },
+      { id: 'm1', senderId: 2, text: 'We have the full court from 7. Bring water!', time: '4:02 PM' },
+      { id: 'm2', senderId: 3, text: 'I can bring an extra ball.', time: '4:10 PM' },
+      { id: 'm3', senderId: 5, text: 'First time playing here, see you all there', time: '4:15 PM' },
+      { id: 'm4', senderId: 2, text: 'Welcome! All levels, no pressure.', time: '4:20 PM' },
     ],
   },
   {
     id: 'c2',
     type: 'direct',
-    name: 'Emma R.',
-    memberIds: [1, 3],
+    name: 'Emma L.',
+    memberIds: [1, 4],
     messages: [
-      { id: 'm4', senderId: 3, text: 'Hey! Are you coming to the study group tonight?', time: '1:50 PM' },
-      { id: 'm5', senderId: 1, text: 'Maybe, I have a lab until 7.', time: '2:02 PM' },
-      { id: 'm6', senderId: 3, text: 'I can join the study group.', time: '2:11 PM' },
+      { id: 'm5', senderId: 4, text: 'Are you coming to Study Night this weekend?', time: '1:50 PM' },
+      { id: 'm6', senderId: 1, text: 'Probably! I have a final on Monday.', time: '2:02 PM' },
+      { id: 'm7', senderId: 4, text: 'Nice, I saved you a spot at the table.', time: '2:11 PM' },
     ],
   },
   {
     id: 'c3',
     type: 'direct',
-    name: 'Tyler M.',
-    memberIds: [1, 4],
+    name: 'Tyler K.',
+    memberIds: [1, 6],
     messages: [
-      { id: 'm7', senderId: 1, text: 'Want to play basketball later this week?', time: 'Yesterday' },
-      { id: 'm8', senderId: 4, text: 'Sounds good!', time: 'Yesterday' },
+      { id: 'm8', senderId: 1, text: 'Up for Smash Bros later this week?', time: 'Yesterday' },
+      { id: 'm9', senderId: 6, text: 'Sounds good!', time: 'Yesterday' },
     ],
   },
+]
+
+// Simulated connections (not saved in the database yet).
+// "connected" = already connected, "incoming" = they sent you a request.
+export const initialConnections = {
+  6: 'connected',
+  7: 'incoming',
+}
+
+// Starting notifications. New ones are added as you use the app.
+export const initialNotifications = [
+  { id: 'n1', type: 'request', userId: 7, text: 'Maya P. sent you a connect request.', time: '1h ago', read: false },
 ]
 
 // Settings are described as data so the settings pages can render them with .map().
@@ -333,8 +153,8 @@ export const notificationOptions = [
   { key: 'activityUpdates', section: 'Activity Notifications', label: 'Activity updates', description: 'Time, location, or host changes.', defaultOn: true },
   { key: 'newAttendees', section: 'Activity Notifications', label: 'New attendees', description: 'When someone joins your activity.', defaultOn: false },
   { key: 'newMessages', section: 'Messages & Campus', label: 'New messages', description: 'Direct and group messages.', defaultOn: true },
+  { key: 'connectRequests', section: 'Messages & Campus', label: 'Connect requests', description: 'When a student wants to connect.', defaultOn: true },
   { key: 'campusEvents', section: 'Messages & Campus', label: 'Campus events', description: 'Upcoming UE event alerts.', defaultOn: true },
-  { key: 'eventSuggestions', section: 'Messages & Campus', label: 'Event suggestions', description: 'Based on selected interests.', defaultOn: false },
 ]
 
 // { showInDiscovery: true, showInterests: true, ... }

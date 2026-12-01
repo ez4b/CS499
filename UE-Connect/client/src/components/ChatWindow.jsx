@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { shortName } from '../utils/helpers.js'
 import Avatar from './Avatar.jsx'
+import Icon from './Icon.jsx'
 
-// Right side of the Messages view: the open conversation and a message box.
-function ChatWindow({ conversation, currentUserId, getUser, onSend, onBack }) {
+// Messages in one conversation plus the "Message the group" box (Figma: group chat).
+// Messages are prototype-only and kept in React state.
+function ChatWindow({ conversation, currentUserId, getUser, onSend }) {
   const [draft, setDraft] = useState('')
   const messagesRef = useRef(null)
+  const isGroup = conversation.type === 'group'
 
-  // Scroll the message list to the newest message whenever it changes.
+  // Keep the newest message in view.
   useEffect(() => {
     const list = messagesRef.current
     if (list) list.scrollTop = list.scrollHeight
@@ -20,39 +23,23 @@ function ChatWindow({ conversation, currentUserId, getUser, onSend, onBack }) {
     setDraft('')
   }
 
-  const memberNames = conversation.memberIds
-    .filter((id) => id !== currentUserId)
-    .map((id) => shortName(getUser(id).name))
-    .join(', ')
-
   return (
     <section className="chat-window">
-      <header className="chat-header">
-        <button type="button" className="back-button chat-back" onClick={onBack}>
-          ‹
-        </button>
-        <Avatar name={conversation.name} size="sm" />
-        <div>
-          <h2>{conversation.name}</h2>
-          <p className="muted small">
-            {conversation.type === 'group' ? `Group chat • ${memberNames}` : 'Direct message'}
-          </p>
-        </div>
-      </header>
-
       <div className="chat-messages" ref={messagesRef}>
         {conversation.messages.length === 0 && (
-          <p className="muted chat-empty">Say hi to start the conversation.</p>
+          <p className="muted chat-empty">No messages yet. Say hi to start the conversation.</p>
         )}
         {conversation.messages.map((message) => {
           const isMine = message.senderId === currentUserId
+          const sender = getUser(message.senderId)
           return (
             <div key={message.id} className={`message${isMine ? ' mine' : ''}`}>
-              {!isMine && conversation.type === 'group' && (
-                <span className="message-sender">{shortName(getUser(message.senderId).name)}</span>
-              )}
-              <p className="message-bubble">{message.text}</p>
-              <span className="message-time">{message.time}</span>
+              {!isMine && <Avatar name={sender.name} id={sender.id} size="sm" />}
+              <div className="message-content">
+                {!isMine && isGroup && <span className="message-sender">{shortName(sender.name)}</span>}
+                <p className="message-bubble">{message.text}</p>
+                <span className="message-time">{message.time}</span>
+              </div>
             </div>
           )
         })}
@@ -62,11 +49,11 @@ function ChatWindow({ conversation, currentUserId, getUser, onSend, onBack }) {
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Type a message..."
+          placeholder={isGroup ? 'Message the group' : `Message ${conversation.name}`}
           aria-label="Message"
         />
-        <button type="submit" className="button" disabled={!draft.trim()}>
-          Send
+        <button type="submit" className="send-button" disabled={!draft.trim()} aria-label="Send">
+          <Icon name="send" size={18} />
         </button>
       </form>
     </section>

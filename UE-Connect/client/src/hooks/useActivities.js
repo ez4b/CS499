@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { activitiesApi } from '../api/activitiesApi.js'
 import { isApiEnabled } from '../api/client.js'
 import { activities as mockActivities } from '../data/mockData.js'
@@ -19,6 +19,8 @@ function fromApi(activity) {
     status: activity.status,
     hostId: activity.host.id,
     participantIds: activity.participants.map((person) => person.id),
+    // When each participant joined, for "Joined 5 min ago" on Manage activity.
+    joinedAt: Object.fromEntries(activity.participants.map((person) => [person.id, person.joinedAt])),
   }
 }
 
@@ -49,6 +51,12 @@ export default function useActivities(currentUserId) {
   const [status, setStatus] = useState(isApiEnabled ? 'loading' : 'ready')
   const [error, setError] = useState(null)
   const [pendingId, setPendingId] = useState(null) // activity with a request in progress
+
+  // Latest list for demo-mode actions that run later (e.g. an "Undo" button).
+  const latestActivities = useRef(activities)
+  useEffect(() => {
+    latestActivities.current = activities
+  }, [activities])
 
   // ---------- Loading ----------
   // Changing reloadCount makes the effect below load the list again.
@@ -123,7 +131,7 @@ export default function useActivities(currentUserId) {
 
   // ---------- Demo mode helpers (no server) ----------
   function findActivity(activityId) {
-    return activities.find((activity) => activity.id === activityId)
+    return latestActivities.current.find((activity) => activity.id === activityId)
   }
 
   function replaceInDemo(activityId, changes) {
@@ -142,7 +150,10 @@ export default function useActivities(currentUserId) {
     if (activity.hostId === currentUserId) return fail('You are the host of this activity.')
     if (activity.participantIds.includes(currentUserId)) return fail('You already joined this activity.')
     if (getSpots(activity).left === 0) return fail('This activity is full.')
-    return replaceInDemo(activityId, { participantIds: [...activity.participantIds, currentUserId] })
+    return replaceInDemo(activityId, {
+      participantIds: [...activity.participantIds, currentUserId],
+      joinedAt: { ...activity.joinedAt, [currentUserId]: new Date().toISOString() },
+    })
   }
 
   function leaveActivity(activityId) {

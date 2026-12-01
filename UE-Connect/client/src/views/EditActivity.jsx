@@ -1,14 +1,13 @@
 import ActivityForm from '../components/ActivityForm.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import { getSpots } from '../utils/helpers.js'
 
-// Lets the host change an activity they created, reusing the same form as Create.
+// Lets the host change their activity, reusing the New activity form.
 function EditActivity({ activity, onSave, onBack }) {
   if (!activity) {
     return (
       <div className="view view-narrow">
-        <PageHeader title="Edit Activity" onBack={onBack} />
+        <PageHeader title="Edit activity" onBack={onBack} />
         <EmptyState title="This activity could not be found." />
       </div>
     )
@@ -16,11 +15,11 @@ function EditActivity({ activity, onSave, onBack }) {
 
   return (
     <div className="view view-narrow">
-      <PageHeader title="Edit Activity" subtitle={activity.title} onBack={onBack} />
+      <PageHeader title="Edit activity" onBack={onBack} />
       <ActivityForm
-        initialValues={activity}
-        minParticipants={getSpots(activity).going}
-        submitLabel="Save Changes"
+        initialActivity={activity}
+        minSpots={Math.max(1, activity.participantIds.length)}
+        submitLabel="Save changes"
         onSubmit={(values) => onSave(activity.id, values)}
         onCancel={onBack}
       />

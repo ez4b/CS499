@@ -1,3 +1,5 @@
+import Icon from './Icon.jsx'
+
 // A row on the Profile page that opens another view (My Activities, Edit Profile, ...).
 function MenuLink({ title, description, onClick }) {
   return (
@@ -6,7 +8,7 @@ function MenuLink({ title, description, onClick }) {
         <span className="menu-link-title">{title}</span>
         <span className="menu-link-description">{description}</span>
       </span>
-      <span className="chevron" aria-hidden="true">›</span>
+      <Icon name="chevronRight" size={20} className="chevron" />
     </button>
   )
 }

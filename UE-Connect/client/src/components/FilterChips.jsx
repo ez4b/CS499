@@ -1,23 +1,22 @@
+import { categoryStyle } from '../utils/categories.js'
+import Icon from './Icon.jsx'
+
 // A row of pill buttons. In single mode exactly one option is selected
-// (e.g. All / Activities / Events). With `multiple`, several can be selected
-// at once (used for picking interests).
-function FilterChips({ options, selected, onChange, label, multiple = false }) {
+// (e.g. the category filter). With `multiple`, several can be selected (interests).
+// With `withIcons`, each category shows its icon like in the Figma design.
+function FilterChips({ options, selected, onChange, label, multiple = false, withIcons = false, labelledBy }) {
   function isSelected(option) {
     return multiple ? selected.includes(option) : selected === option
   }
 
   function handleClick(option) {
-    if (!multiple) {
-      onChange(option)
-    } else if (selected.includes(option)) {
-      onChange(selected.filter((item) => item !== option))
-    } else {
-      onChange([...selected, option])
-    }
+    if (!multiple) onChange(option)
+    else if (selected.includes(option)) onChange(selected.filter((item) => item !== option))
+    else onChange([...selected, option])
   }
 
   return (
-    <div className="chip-row" role="group" aria-label={label}>
+    <div className="chip-row" role="group" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
       {options.map((option) => (
         <button
           key={option}
@@ -26,6 +25,7 @@ function FilterChips({ options, selected, onChange, label, multiple = false }) {
           aria-pressed={isSelected(option)}
           onClick={() => handleClick(option)}
         >
+          {withIcons && option !== 'All' && <Icon name={categoryStyle(option).icon} size={15} />}
           {option}
         </button>
       ))}
