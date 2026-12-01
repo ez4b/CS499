@@ -11,11 +11,20 @@ import { errorHandler, notFound } from './middleware/errorHandlers.js';
 
 const app = express();
 
-// Allow the React app (Vite dev server, or another origin listed in CLIENT_ORIGIN) to call the API.
+// Allow the React app to call the API: any origin listed in CLIENT_ORIGIN, plus the
+// Vite dev server on any local port (Vite moves to 5174, 5175, ... if 5173 is busy).
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim());
-app.use(cors({ origin: allowedOrigins }));
+const LOCAL_DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      const allowed = !origin || allowedOrigins.includes(origin) || LOCAL_DEV_ORIGIN.test(origin);
+      callback(null, allowed);
+    },
+  }),
+);
 
 app.use(express.json());
 
