@@ -66,7 +66,7 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
   }
 
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
           <h1>UE Connect</h1>
@@ -219,7 +219,7 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
             : 'Demo mode (no server): accounts are checked in your browser and nothing is saved.'}
         </p>
       </div>
-    </div>
+    </main>
   )
 }
 

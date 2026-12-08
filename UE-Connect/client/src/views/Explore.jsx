@@ -226,6 +226,7 @@ function Explore({
 
   return (
     <div className="view">
+      <h1 className="sr-only">Explore</h1>
       <SearchBar value={search} onChange={setSearch} placeholder={PLACEHOLDER[activeTab]} />
       <Tabs tabs={TABS} activeTab={activeTab} onChange={onTabChange} />
       {content()}
