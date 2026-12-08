@@ -1,7 +1,8 @@
 import db from './connection.js';
 
 // Allowed values, shared with the validation code.
-export const CATEGORIES = ['Study', 'Sports', 'Food', 'Fitness', 'Gaming', 'Social'];
+// 'Event' is for campus events: they have no spot limit (max_participants is NULL).
+export const CATEGORIES = ['Study', 'Sports', 'Food', 'Fitness', 'Gaming', 'Social', 'Event'];
 export const CLASS_YEARS = ['First-year', 'Sophomore', 'Junior', 'Senior', 'Graduate'];
 export const INTERESTS = [
   'Basketball',
@@ -27,6 +28,32 @@ export const NOTIFICATION_TYPES = [
 
 const list = (values) => values.map((value) => `'${value}'`).join(', ');
 
+// The activities table, as a function so the migration below can build a new copy.
+function activitiesTable(name) {
+  return `
+  CREATE TABLE IF NOT EXISTS ${name} (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    title             TEXT    NOT NULL CHECK (length(title) BETWEEN 1 AND 60),
+    category          TEXT    NOT NULL CHECK (category IN (${list(CATEGORIES)})),
+    date              TEXT    NOT NULL,  -- YYYY-MM-DD
+    time              TEXT    NOT NULL,  -- HH:MM (24-hour)
+    location          TEXT    NOT NULL CHECK (length(location) BETWEEN 1 AND 100),
+    description       TEXT    NOT NULL CHECK (length(description) BETWEEN 1 AND 300),
+    max_participants  INTEGER CHECK (max_participants BETWEEN 2 AND 50),  -- NULL = no limit (campus events)
+    host_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status            TEXT    NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'canceled')),
+    created_at        TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at        TEXT    NOT NULL DEFAULT (datetime('now')),
+    -- Only campus events have no spot limit; every other activity must have one.
+    CHECK ((category = 'Event') = (max_participants IS NULL))
+  );`;
+}
+
+const ACTIVITY_INDEXES = `
+  CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date, time);
+  CREATE INDEX IF NOT EXISTS idx_activities_host ON activities(host_id);
+`;
+
 // Tables for the data identified in Milestone 1.
 // "IF NOT EXISTS" makes this safe to run every time the server starts.
 const SCHEMA = `
@@ -40,20 +67,7 @@ const SCHEMA = `
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
   );
 
-  CREATE TABLE IF NOT EXISTS activities (
-    id                INTEGER PRIMARY KEY AUTOINCREMENT,
-    title             TEXT    NOT NULL CHECK (length(title) BETWEEN 1 AND 60),
-    category          TEXT    NOT NULL CHECK (category IN (${list(CATEGORIES)})),
-    date              TEXT    NOT NULL,  -- YYYY-MM-DD
-    time              TEXT    NOT NULL,  -- HH:MM (24-hour)
-    location          TEXT    NOT NULL CHECK (length(location) BETWEEN 1 AND 100),
-    description       TEXT    NOT NULL CHECK (length(description) BETWEEN 1 AND 300),
-    max_participants  INTEGER NOT NULL CHECK (max_participants BETWEEN 2 AND 50),
-    host_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    status            TEXT    NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'canceled')),
-    created_at        TEXT    NOT NULL DEFAULT (datetime('now')),
-    updated_at        TEXT    NOT NULL DEFAULT (datetime('now'))
-  );
+${activitiesTable("activities")}
 
   -- Join table: which students joined which activity (the host is not stored here).
   CREATE TABLE IF NOT EXISTS activity_participants (
@@ -115,8 +129,7 @@ const SCHEMA = `
     created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
   );
 
-  CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date, time);
-  CREATE INDEX IF NOT EXISTS idx_activities_host ON activities(host_id);
+  ${ACTIVITY_INDEXES}
   CREATE INDEX IF NOT EXISTS idx_participants_user ON activity_participants(user_id);
   CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages(recipient_id, sender_id);
   CREATE INDEX IF NOT EXISTS idx_messages_activity ON messages(activity_id);
@@ -133,6 +146,30 @@ function migrate() {
   const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
   if (!userColumns.includes('major')) {
     db.exec("ALTER TABLE users ADD COLUMN major TEXT NOT NULL DEFAULT ''");
+  }
+
+  // Older databases don't allow the 'Event' category or activities without a spot limit.
+  // SQLite can't change a CHECK constraint in place, so copy the rows into a new table.
+  const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'activities'").get();
+  if (!sql.includes("'Event'")) {
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.exec('BEGIN');
+    try {
+      db.exec(activitiesTable('activities_new'));
+      db.exec(`INSERT INTO activities_new
+                 (id, title, category, date, time, location, description, max_participants, host_id, status, created_at, updated_at)
+               SELECT id, title, category, date, time, location, description, max_participants, host_id, status, created_at, updated_at
+               FROM activities`);
+      db.exec('DROP TABLE activities');
+      db.exec('ALTER TABLE activities_new RENAME TO activities');
+      db.exec(ACTIVITY_INDEXES);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
   }
 }
 

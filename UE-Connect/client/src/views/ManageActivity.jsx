@@ -19,7 +19,7 @@ function ManageActivity({ activity, currentUser, getUser, isBusy, onBack, onEdit
   }
 
   const participants = activity.participantIds.map(getUser)
-  const { left } = getSpots(activity)
+  const { left, unlimited } = getSpots(activity)
   const isCanceled = activity.status === 'canceled'
   const isOver = isPast(activity)
 
@@ -61,7 +61,7 @@ function ManageActivity({ activity, currentUser, getUser, isBusy, onBack, onEdit
             meta={activity.joinedAt?.[person.id] ? `Joined ${timeAgo(activity.joinedAt[person.id])}` : undefined}
           />
         ))}
-        {!isCanceled && left > 0 && (
+        {!isCanceled && !unlimited && left > 0 && (
           <p className="muted small waiting">Waiting for {left} more…</p>
         )}
       </section>

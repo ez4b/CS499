@@ -44,12 +44,16 @@ const rules = {
 };
 
 const FIELDS = Object.keys(rules);
+const EVENT = 'Event';
 
 // Checks a request body.
 // partial = false (POST): every field is required.
-// partial = true (PATCH): only the fields that were sent are checked.
+// partial = true (PATCH): only the fields that were sent are checked; currentCategory is
+// the activity's category before the edit.
+// Campus events (category 'Event') have no spot limit, so maxParticipants must be left
+// out (or null) for them, and is stored as NULL.
 // Returns { values, errors }. `errors` is an object like { title: 'Title is required.' }.
-export function validateActivity(body, { partial = false } = {}) {
+export function validateActivity(body, { partial = false, currentCategory } = {}) {
   const errors = {};
   const values = {};
 
@@ -57,8 +61,19 @@ export function validateActivity(body, { partial = false } = {}) {
     return { values, errors: { body: 'Request body must be a JSON object.' } };
   }
 
+  const category = body.category !== undefined ? body.category : currentCategory;
+  const isEvent = category === EVENT;
+  const limitSent = body.maxParticipants !== undefined && body.maxParticipants !== null;
+
   for (const field of FIELDS) {
-    if (partial && body[field] === undefined) continue;
+    if (field === 'maxParticipants' && isEvent) continue; // handled below
+    if (partial && body[field] === undefined) {
+      // Changing a campus event into a normal activity needs a spot limit.
+      if (field === 'maxParticipants' && currentCategory === EVENT && body.category !== undefined) {
+        errors.maxParticipants = 'Choose how many people can join.';
+      }
+      continue;
+    }
 
     // Forms often send numbers as strings, so accept "6" as well as 6.
     let value = body[field];
@@ -69,6 +84,11 @@ export function validateActivity(body, { partial = false } = {}) {
     const error = rules[field](value);
     if (error) errors[field] = error;
     else values[field] = typeof value === 'string' ? value.trim() : value;
+  }
+
+  if (isEvent) {
+    if (limitSent) errors.maxParticipants = 'Campus events are open to everyone, so they have no spot limit.';
+    else if (!partial || body.category !== undefined || body.maxParticipants === null) values.maxParticipants = null;
   }
 
   if (partial && Object.keys(values).length === 0 && Object.keys(errors).length === 0) {

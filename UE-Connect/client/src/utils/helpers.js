@@ -51,13 +51,24 @@ export function sortByDate(items) {
 }
 
 // The host counts as one of the people going.
+// Campus events (category "Event") have no limit: maxParticipants is null, so
+// `unlimited` is true and `left` is Infinity (never full).
 export function getSpots(activity) {
   const going = activity.participantIds.length + 1
+  const unlimited = activity.maxParticipants == null
   return {
     going,
     max: activity.maxParticipants,
-    left: Math.max(activity.maxParticipants - going, 0),
+    left: unlimited ? Infinity : Math.max(activity.maxParticipants - going, 0),
+    unlimited,
   }
+}
+
+// "4/6 going" (or "4 of 6 going"), or just "12 going" for a campus event.
+export function goingLabel(activity, wording = 'slash') {
+  const { going, max, unlimited } = getSpots(activity)
+  if (unlimited) return `${going} going`
+  return wording === 'of' ? `${going} of ${max} going` : `${going}/${max} going`
 }
 
 // Splits the user's activities into the three My Activities tabs.
@@ -122,6 +133,7 @@ export function personSubtitle(person) {
 
 // "3 spots left", "1 spot left", "Full"
 export function spotsLabel(left) {
+  if (left === Infinity) return 'Open to all'
   if (left === 0) return 'Full'
   return `${left} ${left === 1 ? 'spot' : 'spots'} left`
 }

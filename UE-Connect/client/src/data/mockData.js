@@ -12,7 +12,8 @@ import { daysFromToday } from '../utils/helpers.js'
 // Time n minutes ago as an ISO string (keeps sample messages recent).
 const minutesAgo = (n) => new Date(Date.now() - n * 60000).toISOString()
 
-export const activityCategories = ['Sports', 'Study', 'Social', 'Food', 'Fitness', 'Gaming']
+// 'Event' = campus event: no spot limit (open to everyone).
+export const activityCategories = ['Sports', 'Study', 'Social', 'Food', 'Fitness', 'Gaming', 'Event']
 
 export const interestOptions = [
   'Basketball',

@@ -29,10 +29,13 @@ function toFormValues(activity) {
     date: activity.date,
     time: activity.time,
     location: activity.location,
-    spots: activity.maxParticipants - 1,
+    spots: activity.maxParticipants == null ? 3 : activity.maxParticipants - 1,
     description: activity.description,
   }
 }
+
+// Campus events (category 'Event') have no spot limit.
+const EVENT = 'Event'
 
 // Messages match the Figma prototype.
 function validate(values, minSpots) {
@@ -43,8 +46,11 @@ function validate(values, minSpots) {
   if (!values.date || !values.time) errors.when = 'Pick a date and time.'
   else if (values.date < daysFromToday(0)) errors.when = 'The date cannot be in the past.'
   if (!values.location) errors.location = 'Choose where you will meet.'
-  if (values.spots < 1 || values.spots > 49) errors.spots = 'Choose between 1 and 49 spots.'
-  else if (values.spots < minSpots) errors.spots = `${minSpots} people already joined, so you need at least ${minSpots} spots.`
+  // Campus events are open to everyone, so only other activities have a spot limit.
+  if (values.category !== EVENT) {
+    if (values.spots < 1 || values.spots > 49) errors.spots = 'Choose between 1 and 49 spots.'
+    else if (values.spots < minSpots) errors.spots = `${minSpots} people already joined, so you need at least ${minSpots} spots.`
+  }
   if (!values.description.trim()) errors.description = 'Add a short description.'
   else if (values.description.length > 300) errors.description = 'Keep the description under 300 characters.'
   return errors
@@ -86,7 +92,7 @@ function ActivityForm({ initialActivity, minSpots = 1, submitLabel, onSubmit, on
       date: values.date,
       time: values.time,
       location: values.location,
-      maxParticipants: values.spots + 1,
+      maxParticipants: values.category === EVENT ? null : values.spots + 1,
       description: values.description.trim(),
     })
     setSubmitting(false)
@@ -175,31 +181,38 @@ function ActivityForm({ initialActivity, minSpots = 1, submitLabel, onSubmit, on
         </select>
       </FormField>
 
-      <FormField id="spots" label="Available spots" required error={errors.spots} hint="Not counting you.">
-        <div className="stepper">
-          <button
-            type="button"
-            className="stepper-button"
-            onClick={() => update('spots', Math.max(1, values.spots - 1))}
-            disabled={values.spots <= 1}
-            aria-label="Fewer spots"
-          >
-            <Icon name="minus" size={18} />
-          </button>
-          <output id="spots" className="stepper-value" aria-live="polite">
-            {values.spots}
-          </output>
-          <button
-            type="button"
-            className="stepper-button"
-            onClick={() => update('spots', Math.min(49, values.spots + 1))}
-            disabled={values.spots >= 49}
-            aria-label="More spots"
-          >
-            <Icon name="plus" size={18} />
-          </button>
-        </div>
-      </FormField>
+      {values.category === EVENT ? (
+        <p className="tip">
+          <Icon name="info" size={16} />
+          Campus events are open to everyone, so there's no spot limit.
+        </p>
+      ) : (
+        <FormField id="spots" label="Available spots" required error={errors.spots} hint="Not counting you.">
+          <div className="stepper">
+            <button
+              type="button"
+              className="stepper-button"
+              onClick={() => update('spots', Math.max(1, values.spots - 1))}
+              disabled={values.spots <= 1}
+              aria-label="Fewer spots"
+            >
+              <Icon name="minus" size={18} />
+            </button>
+            <output id="spots" className="stepper-value" aria-live="polite">
+              {values.spots}
+            </output>
+            <button
+              type="button"
+              className="stepper-button"
+              onClick={() => update('spots', Math.min(49, values.spots + 1))}
+              disabled={values.spots >= 49}
+              aria-label="More spots"
+            >
+              <Icon name="plus" size={18} />
+            </button>
+          </div>
+        </FormField>
+      )}
 
       <FormField id="description" label="Description" required error={errors.description}>
         <textarea

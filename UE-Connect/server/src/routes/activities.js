@@ -85,12 +85,12 @@ router.patch('/:id', (req, res) => {
     throw new HttpError(409, 'A canceled activity cannot be edited.');
   }
 
-  const { values, errors } = validateActivity(req.body, { partial: true });
+  const { values, errors } = validateActivity(req.body, { partial: true, currentCategory: activity.category });
   if (Object.keys(errors).length > 0) {
     throw new HttpError(400, 'Please fix the highlighted fields.', errors);
   }
 
-  if (values.maxParticipants !== undefined && values.maxParticipants < activity.going) {
+  if (values.maxParticipants != null && values.maxParticipants < activity.going) {
     throw new HttpError(409, `${activity.going} people are already going, so the limit cannot be lower.`, {
       maxParticipants: `Must be at least ${activity.going}.`,
     });

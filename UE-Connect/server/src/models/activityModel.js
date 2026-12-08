@@ -33,7 +33,8 @@ function toActivity(row, participants) {
     host: { id: row.host_id, name: row.host_name, classYear: row.host_class_year, major: row.host_major },
     participants,
     going,
-    spotsLeft: Math.max(row.max_participants - going, 0),
+    // null = no limit (campus events)
+    spotsLeft: row.max_participants === null ? null : Math.max(row.max_participants - going, 0),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

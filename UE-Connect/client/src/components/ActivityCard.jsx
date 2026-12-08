@@ -1,4 +1,4 @@
-import { formatWhen, getSpots, spotsLabel } from '../utils/helpers.js'
+import { formatWhen, getSpots, goingLabel, spotsLabel } from '../utils/helpers.js'
 import CategoryTile from './CategoryTile.jsx'
 import Icon from './Icon.jsx'
 import PersonRow from './PersonRow.jsx'
@@ -22,7 +22,7 @@ function ActivityCard({
   showJoin = false,
   children,
 }) {
-  const { going, max, left } = getSpots(activity)
+  const { going, left } = getSpots(activity)
   const isHost = activity.hostId === currentUserId
   const isJoined = activity.participantIds.includes(currentUserId)
   const isCanceled = activity.status === 'canceled'
@@ -55,9 +55,7 @@ function ActivityCard({
 
         <div className="row-side">
           {isMine && !isCanceled ? (
-            <span className="pill pill-purple">
-              {going}/{max} going
-            </span>
+            <span className="pill pill-purple">{goingLabel(activity)}</span>
           ) : (
             !isCanceled && <SpotsPill left={left} />
           )}

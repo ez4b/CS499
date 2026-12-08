@@ -39,12 +39,12 @@ It is a full-stack application: a **React** frontend, a RESTful **Node.js/Expres
 | **Account** | Sign in with a UE email (`@evansville.edu`) or tap a sample student, create an account (name, email, class year, major, interests), and sign out. Sign-in is a simple demo with no password; see [Known Issues](#known-issues-and-future-improvements). |
 | **Home** | See counts of what they're hosting and joined, their connections, and unread notifications. Also **Up next**, suggestions that match their interests ("Because you like Basketball") with one-tap Join, what's happening this week, campus events, and people they may know. |
 | **Explore** | Search and filter activities by category, see campus events, use a simple campus map, and search for students by name, major, or interest. |
-| **Activities (full CRUD)** | **Create** an activity (title, category, date and time, location, available spots, description). **Read** the list and details (host, participants, spots left). **Update** it with Edit. **Delete** it with Cancel, which marks it canceled so people who joined can still see what happened. Join and leave, with a participant limit and an Undo. My activities has Hosting, Joined, and Past tabs. |
+| **Activities (full CRUD)** | **Create** an activity (title, category, date and time, location, available spots, description). Choosing the **Event** category makes it a campus event: there are no available spots, and anyone can join. **Read** the list and details (host, participants, spots left). **Update** it with Edit. **Delete** it with Cancel, which marks it canceled so people who joined can still see what happened. Join and leave, with a participant limit and an Undo. My activities has Hosting, Joined, and Past tabs. |
 | **Messages** | Direct messages and a group chat for each activity (only the host and participants can see it). |
 | **Connections** | Send a connect request, cancel it, accept or decline incoming requests, and remove a connection. |
 | **Notifications** | Someone joined or left your activity, the host changed or canceled an activity you joined, new messages, and connect requests. Unread items are highlighted, with **Mark all as read** and **Clear all**. |
 | **Profile and settings** | Edit name, class year, major, bio, and interests. Privacy settings: show in search, show interests, show joined activities, allow direct messages. Notification preferences. The server enforces these settings. |
-| **Campus events** | Browse upcoming sample events and mark yourself **Interested** (sample data in the browser; not stored in the database). |
+| **Campus events** | Students post their own campus events with the **Event** category (saved in the database, no spot limit). The Events tab also lists a few sample university events where you can mark yourself **Interested**; those samples live in the browser and are not saved. |
 
 Every screen handles loading, errors (with **Try Again**), empty lists, and success messages. Forms are validated in the browser **and** on the server.
 
@@ -206,10 +206,11 @@ X-Demo-User-Id: 1
 ```http
 PATCH /api/activities/11    { "time": "19:30", "maxParticipants": 6 }     -> 200 with the updated activity
 DELETE /api/activities/11                                                 -> 200 with "status": "canceled"
+POST /api/activities  { ..., "category": "Event" }  (no maxParticipants)   -> 201 with "maxParticipants": null, "spotsLeft": null
 POST /api/activities/1/join                                               -> 201, or 409 { "error": "This activity is full." }
 ```
 
-Server-side rules: the title is 1–60 characters, the category comes from a fixed list, the date is real and not in the past, and the time is in HH:MM format. The group size is 2–50, including the host, and can't be lowered below the number already going. The host can't join their own activity, a student can't join twice, and nobody can join a canceled or past activity. Joining runs in a transaction, so the limit can never be exceeded.
+Server-side rules: the title is 1–60 characters, the category comes from a fixed list, the date is real and not in the past, and the time is in HH:MM format. The group size is 2–50, including the host, and can't be lowered below the number already going. A campus event (category `Event`) has no group size: `maxParticipants` must be left out or `null`, and turning an event into another category requires one. The host can't join their own activity, a student can't join twice, and nobody can join a canceled or past activity. Joining runs in a transaction, so the limit can never be exceeded.
 
 ### Other endpoints
 
@@ -234,7 +235,7 @@ Server-side rules: the title is 1–60 characters, the category comes from a fix
 
 ## Database Overview
 
-The schema is in `server/src/db/schema.js` and the sample data is in `server/src/db/seed.js`. `npm run db:reset` recreates the whole database from them. Foreign keys are enforced with `PRAGMA foreign_keys = ON`.
+The schema is in `server/src/db/schema.js` and the sample data is in `server/src/db/seed.js`. `npm run db:reset` recreates the whole database from them. An older database is upgraded automatically when the server starts, keeping its data. Foreign keys are enforced with `PRAGMA foreign_keys = ON`.
 
 ```mermaid
 erDiagram
@@ -253,7 +254,7 @@ erDiagram
 | Table | Key columns | Relationships and rules |
 | --- | --- | --- |
 | **users** | `id` (PK), `name`, `email` (UNIQUE), `class_year`, `major`, `bio` | `class_year` must be one of 5 values. |
-| **activities** | `id` (PK), `title`, `category`, `date`, `time`, `location`, `description`, `max_participants`, `status`, `host_id` | `host_id` → users. CHECK constraints on lengths, category, size (2–50), and status (`active` / `canceled`). |
+| **activities** | `id` (PK), `title`, `category`, `date`, `time`, `location`, `description`, `max_participants`, `status`, `host_id` | `host_id` → users. CHECK constraints on lengths, category, size (2–50), and status (`active` / `canceled`). `max_participants` is NULL only for campus events (category `Event`), which a CHECK constraint enforces. |
 | **activity_participants** | PK (`activity_id`, `user_id`), `joined_at` | Join table between users and activities. The composite key stops anyone joining twice. |
 | **user_interests** | PK (`user_id`, `interest`) | → users. The interest must come from a fixed list. |
 | **user_settings** | PK (`user_id`, `setting_key`), `enabled` | → users. Only settings that differ from the defaults are stored. |
@@ -288,9 +289,9 @@ cd UE-Connect/server
 npm test
 ```
 
-There are **33 API tests** in `server/tests/`, using Node's built-in test runner. Each test file points `DB_FILE` at a temporary SQLite database, starts the real Express app, and sends real HTTP requests as different sample students. Your own `data/ue-connect.db` is never touched, and the temporary database is deleted afterwards.
+There are **36 API tests** in `server/tests/`, using Node's built-in test runner. Each test file points `DB_FILE` at a temporary SQLite database, starts the real Express app, and sends real HTTP requests as different sample students. Your own `data/ue-connect.db` is never touched, and the temporary database is deleted afterwards.
 
-- `activities.test.js` (19): listing and filters, getting one activity (400 and 404 cases), create with validation errors and malformed JSON, edit (host only), join and leave, duplicate joins, the participant limit, cancel as a soft delete, and foreign keys.
+- `activities.test.js` (22): listing and filters, getting one activity (400 and 404 cases), create with validation errors and malformed JSON, edit (host only), join and leave, duplicate joins, the participant limit, campus events with no limit, cancel as a soft delete, and foreign keys.
 - `social.test.js` (14): sign-in and sign-up (including invalid and duplicate emails), profiles and privacy, connections between two students, direct and group messages with permissions, and notifications (including preferences and read/unread).
 
 The frontend is checked with `cd client && npm run lint && npm run build`.
@@ -317,6 +318,7 @@ Run locally with `npm run db:reset` first. Last run: December 7, 2026, with both
 | 14 | Errors | Stop the API server and reload | "Couldn't load activities" with a Try Again button | Pass |
 | 15 | Sign out | Profile → Sign out → confirm | Back to the sign-in screen with "You signed out." | Pass |
 | 16 | Responsive | Use a phone width (390px) and a desktop width | Bottom navigation on phones and header navigation on desktop; no sideways scrolling | Pass |
+| 17 | Campus event | Create → pick the **Event** category → fill in the rest → Post | Available spots disappears; the posted event shows "1 going · Open to all" and anyone can join | Pass |
 
 ## Known Issues and Future Improvements
 

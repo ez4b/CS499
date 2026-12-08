@@ -205,6 +205,47 @@ describe('joining and leaving', () => {
   });
 });
 
+describe('campus events (category Event)', () => {
+  // A campus event: same fields as an activity, but no maxParticipants.
+  const event = () => {
+    const { maxParticipants, ...rest } = validActivity();
+    return { ...rest, title: 'Open Mic Night', category: 'Event' };
+  };
+
+  test('an Event is created without a spot limit', async () => {
+    const { status, body } = await api('POST', '/activities', { body: { ...event(), maxParticipants: null } });
+    assert.equal(status, 201);
+    assert.equal(body.category, 'Event');
+    assert.equal(body.maxParticipants, null);
+    assert.equal(body.spotsLeft, null);
+  });
+
+  test('anyone can join an Event, with no limit', async () => {
+    const { body: created } = await api('POST', '/activities', { body: event() });
+    for (const userId of [2, 3, 4, 5, 6]) {
+      assert.equal((await api('POST', `/activities/${created.id}/join`, { userId })).status, 201);
+    }
+    const { body } = await api('GET', `/activities/${created.id}`);
+    assert.equal(body.going, 6);
+  });
+
+  test('an Event cannot have a spot limit, and other activities must have one', async () => {
+    const withLimit = await api('POST', '/activities', { body: { ...event(), maxParticipants: 5 } });
+    assert.equal(withLimit.status, 400);
+    assert.ok(withLimit.body.details.maxParticipants);
+
+    const noLimit = await api('POST', '/activities', { body: { ...validActivity(), maxParticipants: null } });
+    assert.equal(noLimit.status, 400);
+
+    const { body: created } = await api('POST', '/activities', { body: event() });
+    const toSports = await api('PATCH', `/activities/${created.id}`, { body: { category: 'Sports' } });
+    assert.equal(toSports.status, 400);
+    const fixed = await api('PATCH', `/activities/${created.id}`, { body: { category: 'Sports', maxParticipants: 8 } });
+    assert.equal(fixed.status, 200);
+    assert.equal(fixed.body.maxParticipants, 8);
+  });
+});
+
 describe('canceling', () => {
   test('DELETE /activities/:id cancels (soft delete) and blocks further changes', async () => {
     const { body: created } = await api('POST', '/activities', { body: validActivity() });

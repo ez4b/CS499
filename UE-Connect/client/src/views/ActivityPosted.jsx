@@ -1,11 +1,11 @@
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import { formatWhen, getSpots, spotsLabel } from '../utils/helpers.js'
+import { formatWhen, getSpots, goingLabel, spotsLabel } from '../utils/helpers.js'
 
 // Confirmation screen after posting (Figma: "Activity posted").
 function ActivityPosted({ activity, onManage, onBackToExplore }) {
   if (!activity) return null
-  const { going, max, left } = getSpots(activity)
+  const { going, max, left, unlimited } = getSpots(activity)
 
   return (
     <div className="view view-narrow">
@@ -23,14 +23,14 @@ function ActivityPosted({ activity, onManage, onBackToExplore }) {
         <p>{activity.location} · Host: you</p>
         <div className="posted-capacity">
           <div className="capacity-labels">
-            <span>
-              {going}/{max} going
-            </span>
+            <span>{goingLabel(activity)}</span>
             <span>{spotsLabel(left)}</span>
           </div>
-          <div className="capacity-track" aria-hidden="true">
-            <span style={{ width: `${Math.round((going / max) * 100)}%` }} />
-          </div>
+          {!unlimited && (
+            <div className="capacity-track" aria-hidden="true">
+              <span style={{ width: `${Math.round((going / max) * 100)}%` }} />
+            </div>
+          )}
         </div>
       </section>
 
