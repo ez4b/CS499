@@ -330,4 +330,11 @@ Run locally with `npm run db:reset` first. Last run: December 7, 2026, with both
 
 ## AI Use Statement
 
-I used **Claude** (Anthropic's AI assistant) during this project. It helped me with the architecture of the app (how to structure the React components, the Express API, and the SQLite database), with writing code, and with finding and fixing problems when something didn't work. I reviewed all of the development, and I tested every feature manually.
+I used **Claude** (Anthropic's AI assistant) during this project. It helped me with the architecture of the app, with setting up the API, and with finding and fixing problems when something didn't work. I reviewed all of the development, and I tested every feature manually.
+
+**What I learned from it:**
+
+- How the React app reaches the backend: `fetch` in `client/src/api/client.js`, the `VITE_API_URL` setting, and CORS.
+- Why the tests use a temporary database (they set `DB_FILE` before the app loads).
+- Why parameterized queries prevent SQL injection.
+- How to diagnose problems like the "Could not reach the API" error, which turned out to be a CORS port mismatch when Vite moved to port 5174.
