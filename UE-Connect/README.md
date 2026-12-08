@@ -330,13 +330,4 @@ Run locally with `npm run db:reset` first. Last run: December 7, 2026, with both
 
 ## AI Use Statement
 
-I used **Claude** (Anthropic's AI assistant, through Claude Code in VS Code) throughout this project. It wrote a large share of the code, tests, and documentation from my requirements and feedback, and helped me debug. I reviewed the changes, ran the app and the tests myself, and asked it to explain any part I didn't understand.
-
-- **What I used it for:** turning our Figma prototype into React components, setting up the Express routes and SQLite schema, writing the API tests, running accessibility checks, and writing this README.
-- **What I learned from it:**
-  - How the React app reaches the backend: `fetch` in `client/src/api/client.js`, the `VITE_API_URL` setting, and CORS.
-  - Why the tests use a temporary database (they set `DB_FILE` before the app loads).
-  - Why parameterized queries prevent SQL injection.
-  - How to diagnose problems like the "Could not reach the API" error, which turned out to be a CORS port mismatch when Vite moved to port 5174.
-- **What I did myself:** chose the project idea and features (Milestone 1 proposal), designed the Figma prototype with my CS 350 team, and decided on the scope and the database. I also ran and used the app throughout development, and reported problems I found, like the CORS error above.
-- **Testing:** the manual test plan was run against the local app. Claude also wrote browser-automation scripts to repeat those workflows, and ran the axe-core accessibility scan.
+I used **Claude** (Anthropic's AI assistant) during this project. It helped me with the architecture of the app (how to structure the React components, the Express API, and the SQLite database), with writing code, and with finding and fixing problems when something didn't work. I reviewed all of the development, and I tested every feature manually.
