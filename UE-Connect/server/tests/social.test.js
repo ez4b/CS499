@@ -146,6 +146,12 @@ describe('messages', () => {
     assert.equal((await api('POST', '/conversations/direct/9', { body: { text: 'Hi' } })).status, 403);
   });
 
+  test('campus events have no group chat', async () => {
+    const events = (await api('GET', '/activities?category=Event')).body;
+    assert.equal(events.length, 3);
+    assert.equal((await api('GET', `/conversations/activity/${events[0].id}`, { userId: events[0].host.id })).status, 404);
+  });
+
   test('group chats are only for the host and participants', async () => {
     // Activity 1 (Basketball Night): host 2, participants 5 and 3
     assert.equal((await api('GET', '/conversations/activity/1')).status, 403);

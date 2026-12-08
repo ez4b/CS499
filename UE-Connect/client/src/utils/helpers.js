@@ -64,6 +64,17 @@ export function getSpots(activity) {
   }
 }
 
+// Campus events use the "Event" category. They have no spot limit, no host is shown,
+// and students mark themselves "interested" (saved like joining an activity).
+export function isEvent(activity) {
+  return activity.category === 'Event'
+}
+
+// "3 interested" (the student who posted the event isn't counted).
+export function interestedLabel(activity) {
+  return `${activity.participantIds.length} interested`
+}
+
 // "4/6 going" (or "4 of 6 going"), or just "12 going" for a campus event.
 export function goingLabel(activity, wording = 'slash') {
   const { going, max, unlimited } = getSpots(activity)

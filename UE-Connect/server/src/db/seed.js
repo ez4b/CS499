@@ -29,6 +29,10 @@ const activities = [
   // Past activities (show up under My Activities > Past)
   { title: 'Pickup Soccer', category: 'Sports', day: -3, time: '16:30', location: 'The Oval', description: 'Small-sided game, 5v5.', hostId: 1, max: 10, participants: [2, 3, 5] },
   { title: 'Dinner at E3', category: 'Food', day: -2, time: '18:00', location: 'E3 Dining', description: 'Dinner after the late lab.', hostId: 4, max: 6, participants: [1, 7] },
+  // Campus events (category Event): no spot limit, and "participants" are the students who are interested.
+  { title: 'Late Night Pancakes', category: 'Event', day: 2, time: '21:30', location: 'E3 Dining', description: 'A finals-week study break with free pancakes. Hosted by Dining Services.', hostId: 8, max: null, participants: [4, 7] },
+  { title: 'Ping Pong Tournament', category: 'Event', day: 4, time: '18:00', location: 'Hale Hall', description: 'Single-elimination bracket. Sign up at the door, paddles provided.', hostId: 6, max: null, participants: [5] },
+  { title: 'Winter Fest', category: 'Event', day: 8, time: '17:00', location: 'The Oval', description: 'Hot chocolate, music, and lawn games before winter break.', hostId: 9, max: null, participants: [2, 3, 7] },
 ];
 
 // Interests by user id.

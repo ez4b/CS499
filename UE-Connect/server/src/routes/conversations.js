@@ -82,6 +82,7 @@ function memberActivity(req) {
   const activityId = readId(req.params.activityId, 'Activity id');
   const activity = findActivityById(activityId);
   if (!activity) throw new HttpError(404, `Activity ${activityId} was not found.`);
+  if (activity.category === 'Event') throw new HttpError(404, "Campus events don't have a group chat.");
   const memberIds = [activity.host.id, ...activity.participants.map((p) => p.id)];
   if (!memberIds.includes(req.user.id)) {
     throw new HttpError(403, 'Join this activity to see its group chat.');

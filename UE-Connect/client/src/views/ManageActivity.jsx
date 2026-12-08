@@ -4,7 +4,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import PersonRow from '../components/PersonRow.jsx'
-import { formatWhen, getSpots, isPast, timeAgo } from '../utils/helpers.js'
+import { formatWhen, getSpots, isEvent, isPast, timeAgo } from '../utils/helpers.js'
 
 // The host's view of their activity (Figma: "Manage activity").
 // Shows who joined and when, the group chat, and Edit / Cancel activity.
@@ -20,6 +20,7 @@ function ManageActivity({ activity, currentUser, getUser, isBusy, onBack, onEdit
 
   const participants = activity.participantIds.map(getUser)
   const { left, unlimited } = getSpots(activity)
+  const event = isEvent(activity)
   const isCanceled = activity.status === 'canceled'
   const isOver = isPast(activity)
 
@@ -48,12 +49,20 @@ function ManageActivity({ activity, currentUser, getUser, isBusy, onBack, onEdit
             </p>
           </div>
         </div>
-        <CapacityBar activity={activity} />
+        {event ? (
+          <p className="interest-count">
+            <Icon name="users" size={16} />
+            {participants.length} {participants.length === 1 ? 'student is' : 'students are'} interested
+          </p>
+        ) : (
+          <CapacityBar activity={activity} />
+        )}
       </section>
 
       <section className="card detail-card">
-        <h3 className="list-label">Who&apos;s going</h3>
-        <PersonRow person={currentUser} meta="Host" showConnect={false} />
+        <h3 className="list-label">{event ? 'Who\'s interested' : 'Who\'s going'}</h3>
+        {!event && <PersonRow person={currentUser} meta="Host" showConnect={false} />}
+        {event && participants.length === 0 && <p className="muted small">No one has marked interest yet.</p>}
         {participants.map((person) => (
           <PersonRow
             key={person.id}
@@ -66,6 +75,7 @@ function ManageActivity({ activity, currentUser, getUser, isBusy, onBack, onEdit
         )}
       </section>
 
+      {!event && (
       <button type="button" className="card group-chat-row" onClick={() => onOpenChat(activity)}>
         <Icon name="message" size={18} />
         <span>Group chat</span>
@@ -74,6 +84,7 @@ function ManageActivity({ activity, currentUser, getUser, isBusy, onBack, onEdit
         </span>
         <Icon name="chevronRight" size={18} />
       </button>
+      )}
 
       {!isCanceled && !isOver && (
         <div className="button-row">

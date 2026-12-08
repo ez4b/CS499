@@ -2,7 +2,6 @@ import { useState } from 'react'
 import ActivityCard from '../components/ActivityCard.jsx'
 import CampusMap from '../components/CampusMap.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import EventCard from '../components/EventCard.jsx'
 import FilterChips from '../components/FilterChips.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadStatus from '../components/LoadStatus.jsx'
@@ -10,9 +9,10 @@ import PersonRow from '../components/PersonRow.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import Tabs from '../components/Tabs.jsx'
 import { activityCategories, campusLocations } from '../data/mockData.js'
-import { isPast, isThisWeek, matchesSearch, personSubtitle, sortByDate } from '../utils/helpers.js'
+import { isEvent, isPast, isThisWeek, matchesSearch, personSubtitle, sortByDate } from '../utils/helpers.js'
 
-const CATEGORY_FILTERS = ['All', ...activityCategories]
+// Campus events have their own tab, so the Event category isn't a filter here.
+const CATEGORY_FILTERS = ['All', ...activityCategories.filter((category) => category !== 'Event')]
 const PEOPLE_FILTERS = ['Everyone', 'Connections', 'Requests']
 const TABS = [
   { id: 'activities', label: 'Activities' },
@@ -33,15 +33,12 @@ function Explore({
   activeTab,
   onTabChange,
   activities,
-  events,
   students,
   currentUser,
   getUser,
   connectionStatusOf,
-  interestedEventIds,
   pendingId,
   onOpenActivity,
-  onOpenEvent,
   onJoin,
   loadStatus,
   loadError,
@@ -57,7 +54,7 @@ function Explore({
   const me = currentUser.id
   const isMine = (a) => a.hostId === me || a.participantIds.includes(me)
   const upcoming = sortByDate(activities.filter((a) => a.status === 'active' && !isPast(a)))
-  const upcomingEvents = sortByDate(events.filter((e) => !isPast(e) && matchesSearch(e, search)))
+  const upcomingEvents = upcoming.filter((a) => isEvent(a) && matchesSearch(a, search))
   const query = search.trim().toLowerCase()
 
   const matchesPerson = (s) =>
@@ -82,14 +79,23 @@ function Explore({
 
   function renderEvent(event) {
     return (
-      <EventCard key={event.id} event={event} isInterested={interestedEventIds.includes(event.id)} onOpen={onOpenEvent} />
+      <ActivityCard
+        key={event.id}
+        activity={event}
+        currentUserId={me}
+        getUser={getUser}
+        onOpen={onOpenActivity}
+        onJoin={onJoin}
+        isBusy={pendingId === event.id}
+        showJoin
+      />
     )
   }
 
   function activitiesTab() {
     const matchesFilters = (a) => (category === 'All' || a.category === category) && matchesSearch(a, search)
     const upNext = upcoming.filter((a) => isMine(a) && matchesSearch(a, search))
-    const others = upcoming.filter((a) => !isMine(a) && matchesFilters(a))
+    const others = upcoming.filter((a) => !isEvent(a) && !isMine(a) && matchesFilters(a))
     const thisWeek = others.filter(isThisWeek)
     const later = others.filter((a) => !isThisWeek(a))
     const people = query ? students.filter(matchesPerson).slice(0, 4) : []
@@ -151,7 +157,9 @@ function Explore({
   function eventsTab() {
     return (
       <section className="section">
-        <p className="muted small">Sample campus events for the prototype, not an official UE calendar.</p>
+        <p className="muted small">
+          Campus events posted on UE Connect. Tap I&apos;m interested to save one; post your own with the Event category.
+        </p>
         {upcomingEvents.length === 0 ? (
           <EmptyState title="No events match your search" />
         ) : (
@@ -165,11 +173,10 @@ function Explore({
     const mapActivities = upcoming.filter((a) => matchesSearch(a, search))
     const counts = {}
     for (const location of campusLocations) {
-      counts[location.name] = [...mapActivities, ...upcomingEvents].filter((item) => item.location.includes(location.name)).length
+      counts[location.name] = mapActivities.filter((item) => item.location.includes(location.name)).length
     }
     const selected = campusLocations.find((l) => l.id === selectedLocationId)
     const activitiesHere = selected ? mapActivities.filter((a) => a.location.includes(selected.name)) : []
-    const eventsHere = selected ? upcomingEvents.filter((e) => e.location.includes(selected.name)) : []
 
     return (
       <section className="map-layout">
@@ -178,9 +185,8 @@ function Explore({
         {selected && (
           <div className="card-list">
             <h3 className="list-label">{selected.name}</h3>
-            {activitiesHere.length === 0 && eventsHere.length === 0 && <p className="muted small">Nothing planned here yet.</p>}
-            {activitiesHere.map((a) => renderActivity(a, false))}
-            {eventsHere.map(renderEvent)}
+            {activitiesHere.length === 0 && <p className="muted small">Nothing planned here yet.</p>}
+            {activitiesHere.map((a) => (isEvent(a) ? renderEvent(a) : renderActivity(a, false)))}
           </div>
         )}
       </section>

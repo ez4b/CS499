@@ -1,4 +1,4 @@
-import { formatWhen, getSpots, goingLabel, spotsLabel } from '../utils/helpers.js'
+import { formatWhen, getSpots, goingLabel, interestedLabel, isEvent, spotsLabel } from '../utils/helpers.js'
 import CategoryTile from './CategoryTile.jsx'
 import Icon from './Icon.jsx'
 import PersonRow from './PersonRow.jsx'
@@ -7,6 +7,7 @@ import SpotsPill from './SpotsPill.jsx'
 // Rounded activity row from the Figma Explore screen: category tile, title,
 // location, date/time, and a spots pill. Tapping the row opens the activity.
 // When `expandable`, the chevron opens an inline preview with who's going and a Join button.
+// Campus events show "N interested" and an "I'm interested" button instead of spots and Join.
 // Extra buttons (Leave, Manage, ...) can be passed as children.
 function ActivityCard({
   activity,
@@ -27,11 +28,12 @@ function ActivityCard({
   const isJoined = activity.participantIds.includes(currentUserId)
   const isCanceled = activity.status === 'canceled'
   const isMine = isHost || isJoined
+  const event = isEvent(activity)
 
   let note = null
   if (isCanceled) note = <span className="row-note danger">Canceled</span>
-  else if (isHost) note = <span className="row-note">You&apos;re hosting</span>
-  else if (isJoined) note = <span className="row-note">You&apos;re going</span>
+  else if (isHost) note = <span className="row-note">{event ? 'You posted this event' : 'You\'re hosting'}</span>
+  else if (isJoined) note = <span className="row-note">{event ? 'You\'re interested' : 'You\'re going'}</span>
   else if (reason) note = <span className="row-note">{reason}</span>
 
   return (
@@ -54,12 +56,14 @@ function ActivityCard({
         </button>
 
         <div className="row-side">
-          {isMine && !isCanceled ? (
+          {event ? (
+            !isCanceled && <span className="pill pill-purple">{interestedLabel(activity)}</span>
+          ) : isMine && !isCanceled ? (
             <span className="pill pill-purple">{goingLabel(activity)}</span>
           ) : (
             !isCanceled && <SpotsPill left={left} />
           )}
-          {expandable && (
+          {expandable && !event && (
             <button
               type="button"
               className="icon-button"
@@ -97,7 +101,7 @@ function ActivityCard({
       {showJoin && !isMine && !isCanceled && left > 0 && !expanded && (
         <div className="row-actions">
           <button type="button" className="button button-small full-width" onClick={() => onJoin(activity)} disabled={isBusy}>
-            {isBusy ? 'Joining...' : `Join · ${spotsLabel(left)}`}
+            {isBusy ? 'Saving...' : event ? 'I\'m interested' : `Join · ${spotsLabel(left)}`}
           </button>
         </div>
       )}

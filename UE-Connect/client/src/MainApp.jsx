@@ -4,18 +4,16 @@ import AppHeader from './components/AppHeader.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import ConfirmSheet from './components/ConfirmSheet.jsx'
 import DataModeBanner from './components/DataModeBanner.jsx'
-import EventDetails from './components/EventDetails.jsx'
-import Modal from './components/Modal.jsx'
 import Toast from './components/Toast.jsx'
 import { ConnectionsContext } from './context/ConnectionsContext.js'
-import { campusEvents, notificationOptions, privacyOptions, users as mockUsers } from './data/mockData.js'
+import { notificationOptions, privacyOptions, users as mockUsers } from './data/mockData.js'
 import useAccount from './hooks/useAccount.js'
 import useActivities from './hooks/useActivities.js'
 import useConnections from './hooks/useConnections.js'
 import useConversations from './hooks/useConversations.js'
 import useNotifications from './hooks/useNotifications.js'
 import usePeople from './hooks/usePeople.js'
-import { formatWhen, groupMyActivities, isPast, shortName } from './utils/helpers.js'
+import { formatWhen, groupMyActivities, isEvent, shortName } from './utils/helpers.js'
 import ActivityDetails from './views/ActivityDetails.jsx'
 import ActivityPosted from './views/ActivityPosted.jsx'
 import ChatPage from './views/ChatPage.jsx'
@@ -35,7 +33,6 @@ import StudentProfile from './views/StudentProfile.jsx'
 
 const mockUsersById = Object.fromEntries(mockUsers.map((user) => [user.id, user]))
 const ROOT_TABS = ['home', 'explore', 'create', 'messages', 'profile', 'notifications']
-const upcomingEvents = () => campusEvents.filter((event) => !isPast(event))
 
 // The signed-in app. App.jsx renders this with key={user id}, so signing in as a
 // different student starts with fresh state.
@@ -151,15 +148,17 @@ function MainApp({ session, onSignOut, onSessionChange }) {
   async function handleJoin(activity) {
     const result = await joinActivity(activity.id)
     if (!result.ok) return showError(result.error)
-    showNotice(`You joined ${activity.title}`)
+    showNotice(isEvent(activity) ? `You're interested in ${activity.title}` : `You joined ${activity.title}`)
     notifyLocal({ type: 'activity_joined', activityId: activity.id, message: `You're going to ${activity.title} · ${formatWhen(activity)}.` })
   }
 
   async function handleLeave(activity) {
     const result = await leaveActivity(activity.id)
     if (!result.ok) return showError(result.error)
+    const undo = { label: 'Undo', onClick: () => handleJoin(activity) }
+    if (isEvent(activity)) return showNotice(`Removed your interest in ${activity.title}`, { action: undo })
     if (view === 'activityDetails') goBack()
-    showNotice(`You left ${activity.title}`, { action: { label: 'Undo', onClick: () => handleJoin(activity) } })
+    showNotice(`You left ${activity.title}`, { action: undo })
   }
 
   async function handleCreate(formValues) {
@@ -237,7 +236,11 @@ function MainApp({ session, onSignOut, onSessionChange }) {
   const isMine = (activity) =>
     activity && (activity.hostId === currentUserId || activity.participantIds.includes(currentUserId))
   const visibleConversations = conversations.conversations.filter(
-    (c) => c.type === 'direct' || isMine(activities.find((a) => a.id === c.activityId)),
+    (c) => {
+      if (c.type === 'direct') return true
+      const activity = activities.find((a) => a.id === c.activityId)
+      return isMine(activity) && !isEvent(activity) // campus events have no group chat
+    },
   )
 
   // ---------- Connections ----------
@@ -336,32 +339,19 @@ function MainApp({ session, onSignOut, onSessionChange }) {
     })
   }
 
-  // ---------- Campus events (prototype data) ----------
-  const [selectedEventId, setSelectedEventId] = useState(null)
-  const [interestedEventIds, setInterestedEventIds] = useState([])
-  const closeEvent = useCallback(() => setSelectedEventId(null), [])
-  function toggleInterested(eventId) {
-    setInterestedEventIds((current) =>
-      current.includes(eventId) ? current.filter((id) => id !== eventId) : [...current, eventId],
-    )
-  }
 
   // ---------- Pick the screen ----------
   const selectedActivity = activities.find((activity) => activity.id === selectedActivityId)
-  const selectedEvent = campusEvents.find((event) => event.id === selectedEventId)
   const myGroups = groupMyActivities(activities, currentUserId)
   const loadProps = { loadStatus: activitiesStatus, loadError: activitiesError, onRetry: reloadActivities }
   const feedProps = {
     ...loadProps,
     activities,
-    events: upcomingEvents(),
     students,
     getUser,
     connectionStatusOf: connections.statusOf,
-    interestedEventIds,
     pendingId,
     onOpenActivity: openActivity,
-    onOpenEvent: setSelectedEventId,
     onJoin: handleJoin,
   }
 
@@ -535,15 +525,6 @@ function MainApp({ session, onSignOut, onSessionChange }) {
         </main>
         <BottomNav activeTab={rootTab} onNavigate={switchTab} />
 
-        {selectedEvent && (
-          <Modal title={selectedEvent.title} onClose={closeEvent}>
-            <EventDetails
-              event={selectedEvent}
-              isInterested={interestedEventIds.includes(selectedEvent.id)}
-              onToggleInterested={toggleInterested}
-            />
-          </Modal>
-        )}
 
         {confirm && <ConfirmSheet {...confirm} onClose={closeConfirm} />}
 

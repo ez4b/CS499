@@ -81,13 +81,10 @@ export const activities = [
   { id: 8, title: 'Frisbee on the Oval', category: 'Sports', date: daysFromToday(6), time: '16:00', location: 'The Oval', description: 'Throwing a frisbee around, maybe a short game if enough people come.', hostId: 7, participantIds: [], maxParticipants: 10, status: 'active' },
   { id: 9, title: 'Pickup Soccer', category: 'Sports', date: daysFromToday(-3), time: '16:30', location: 'The Oval', description: 'Small-sided game, 5v5.', hostId: 1, participantIds: [2, 3, 5], maxParticipants: 10, status: 'active' },
   { id: 10, title: 'Dinner at E3', category: 'Food', date: daysFromToday(-2), time: '18:00', location: 'E3 Dining', description: 'Dinner after the late lab.', hostId: 4, participantIds: [1, 7], maxParticipants: 6, status: 'active' },
-]
-
-// Sample campus events. Placeholders, not an official UE event calendar.
-export const campusEvents = [
-  { id: 'e1', title: 'Late Night Pancakes', date: daysFromToday(2), time: '21:30', location: 'E3 Dining', organizer: 'Dining services (sample)', description: 'A finals-week study break with free pancakes.' },
-  { id: 'e2', title: 'Ping Pong Tournament', date: daysFromToday(4), time: '18:00', location: 'Hale Hall', organizer: 'Hall council (sample)', description: 'Single-elimination bracket. Sign up at the door, paddles provided.' },
-  { id: 'e3', title: 'Winter Fest', date: daysFromToday(8), time: '17:00', location: 'The Oval', organizer: 'Student activities (sample)', description: 'Hot chocolate, music, and lawn games before winter break.' },
+  // Campus events (category Event): no host shown, no spot limit; participants = students who are interested.
+  { id: 11, title: 'Late Night Pancakes', category: 'Event', date: daysFromToday(2), time: '21:30', location: 'E3 Dining', description: 'A finals-week study break with free pancakes. Hosted by Dining Services.', hostId: 8, participantIds: [4, 7], maxParticipants: null, status: 'active' },
+  { id: 12, title: 'Ping Pong Tournament', category: 'Event', date: daysFromToday(4), time: '18:00', location: 'Hale Hall', description: 'Single-elimination bracket. Sign up at the door, paddles provided.', hostId: 6, participantIds: [5], maxParticipants: null, status: 'active' },
+  { id: 13, title: 'Winter Fest', category: 'Event', date: daysFromToday(8), time: '17:00', location: 'The Oval', description: 'Hot chocolate, music, and lawn games before winter break.', hostId: 9, participantIds: [2, 3, 7], maxParticipants: null, status: 'active' },
 ]
 
 // Demo-mode conversations, in the same shape as GET /api/conversations.

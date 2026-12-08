@@ -144,7 +144,10 @@ router.post('/:id/join', (req, res) => {
   const joined = findActivityById(activityId);
   notify(joined.host.id, {
     type: 'activity_joined',
-    message: `${shortName(req.user.name)} joined ${joined.title}.`,
+    message:
+      joined.category === 'Event'
+        ? `${shortName(req.user.name)} is interested in ${joined.title}.`
+        : `${shortName(req.user.name)} joined ${joined.title}.`,
     actorId: userId,
     activityId,
   });
@@ -161,7 +164,10 @@ router.delete('/:id/join', (req, res) => {
 
   notify(activity.host.id, {
     type: 'activity_left',
-    message: `${shortName(req.user.name)} left ${activity.title}.`,
+    message:
+      activity.category === 'Event'
+        ? `${shortName(req.user.name)} is no longer interested in ${activity.title}.`
+        : `${shortName(req.user.name)} left ${activity.title}.`,
     actorId: req.user.id,
     activityId: activity.id,
   });

@@ -80,7 +80,7 @@ export function findGroupConversations(userId) {
               m.id, m.sender_id, m.body, m.created_at
        FROM activities a
        LEFT JOIN messages m ON m.id = (SELECT MAX(id) FROM messages WHERE activity_id = a.id)
-       WHERE a.status = 'active'
+       WHERE a.status = 'active' AND a.category <> 'Event'
          AND (a.host_id = ? OR EXISTS (
            SELECT 1 FROM activity_participants p WHERE p.activity_id = a.id AND p.user_id = ?))
        ORDER BY COALESCE(m.created_at, a.created_at) DESC`,

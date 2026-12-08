@@ -3,7 +3,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import LoadStatus from '../components/LoadStatus.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import Tabs from '../components/Tabs.jsx'
-import { groupMyActivities } from '../utils/helpers.js'
+import { groupMyActivities, isEvent } from '../utils/helpers.js'
 
 // My activities: Hosting, Joined, and Past (finished or canceled).
 function MyActivities({
@@ -57,7 +57,7 @@ function MyActivities({
         onClick={() => onLeaveActivity(activity)}
         disabled={busy}
       >
-        {busy ? 'Leaving...' : 'Leave activity'}
+        {busy ? 'Saving...' : isEvent(activity) ? 'Not interested' : 'Leave activity'}
       </button>
     )
   }

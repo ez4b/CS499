@@ -64,7 +64,7 @@ describe('health and reading data', () => {
   test('GET /activities returns seeded activities with host and participants', async () => {
     const { status, body } = await api('GET', '/activities');
     assert.equal(status, 200);
-    assert.equal(body.length, 10);
+    assert.equal(body.length, 13); // 10 activities + 3 campus events
     const basketball = body.find((a) => a.title === 'Basketball Night');
     assert.equal(basketball.host.name, 'Roman Sanders');
     assert.equal(basketball.host.major, 'Exercise Science');
@@ -208,7 +208,7 @@ describe('joining and leaving', () => {
 describe('campus events (category Event)', () => {
   // A campus event: same fields as an activity, but no maxParticipants.
   const event = () => {
-    const { maxParticipants, ...rest } = validActivity();
+    const { maxParticipants: _unusedLimit, ...rest } = validActivity();
     return { ...rest, title: 'Open Mic Night', category: 'Event' };
   };
 

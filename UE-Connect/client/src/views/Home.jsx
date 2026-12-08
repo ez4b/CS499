@@ -1,26 +1,22 @@
 import ActivityCard from '../components/ActivityCard.jsx'
-import EventCard from '../components/EventCard.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadStatus from '../components/LoadStatus.jsx'
 import PersonRow from '../components/PersonRow.jsx'
 import { interestCategories } from '../data/mockData.js'
-import { getSpots, isPast, isThisWeek, sortByDate } from '../utils/helpers.js'
+import { getSpots, isEvent, isPast, isThisWeek, sortByDate } from '../utils/helpers.js'
 
 // Personalized home feed: quick access to your plans, suggestions based on your
 // interests, what's happening this week, campus events, and people you may know.
 function Home({
   activities,
-  events,
   profile,
   students,
   connectedIds,
   connectionStatusOf,
   getUser,
-  interestedEventIds,
   pendingId,
   unreadCount,
   onOpenActivity,
-  onOpenEvent,
   onJoin,
   onNavigate,
   loadStatus,
@@ -44,7 +40,10 @@ function Home({
     .filter((a) => !isMine(a) && likedCategories.has(a.category) && getSpots(a).left > 0)
     .slice(0, 3)
   const suggestionIds = new Set(suggestions.map((a) => a.id))
-  const thisWeek = upcoming.filter((a) => !isMine(a) && isThisWeek(a) && !suggestionIds.has(a.id)).slice(0, 3)
+  const thisWeek = upcoming
+    .filter((a) => !isEvent(a) && !isMine(a) && isThisWeek(a) && !suggestionIds.has(a.id))
+    .slice(0, 3)
+  const events = upcoming.filter(isEvent)
 
   // People you may know: going to the same activities or sharing interests, not connected yet.
   const myActivityIds = new Set(upNext.map((a) => a.id))
@@ -158,23 +157,32 @@ function Home({
             </div>
           </section>
         )}
-      </LoadStatus>
 
-      {events.length > 0 && (
-        <section className="section">
-          <div className="section-heading-row">
-            <h2 className="section-heading">Campus events</h2>
-            <button type="button" className="button-link small" onClick={() => onNavigate('explore', 'events')}>
-              See all
-            </button>
-          </div>
-          <div className="card-list">
-            {events.slice(0, 2).map((event) => (
-              <EventCard key={event.id} event={event} isInterested={interestedEventIds.includes(event.id)} onOpen={onOpenEvent} />
-            ))}
-          </div>
-        </section>
-      )}
+        {events.length > 0 && (
+          <section className="section">
+            <div className="section-heading-row">
+              <h2 className="section-heading">Campus events</h2>
+              <button type="button" className="button-link small" onClick={() => onNavigate('explore', 'events')}>
+                See all
+              </button>
+            </div>
+            <div className="card-list">
+              {events.slice(0, 2).map((event) => (
+                <ActivityCard
+                  key={event.id}
+                  activity={event}
+                  currentUserId={me}
+                  getUser={getUser}
+                  onOpen={onOpenActivity}
+                  onJoin={onJoin}
+                  isBusy={pendingId === event.id}
+                  showJoin
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </LoadStatus>
 
       {peopleScores.length > 0 && (
         <section className="section">
