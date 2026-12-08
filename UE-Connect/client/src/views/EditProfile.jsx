@@ -46,7 +46,6 @@ function EditProfile({ profile, onSave, onBack }) {
         )}
         <div className="edit-avatar">
           <Avatar name={name || '?'} id={profile.id} size="xl" />
-          <span className="muted small">Profile photos are planned for a later version.</span>
         </div>
 
         <FormField id="displayName" label="Display name" required error={nameError}>

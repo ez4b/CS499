@@ -8,14 +8,15 @@ import EventDetails from './components/EventDetails.jsx'
 import Modal from './components/Modal.jsx'
 import Toast from './components/Toast.jsx'
 import { ConnectionsContext } from './context/ConnectionsContext.js'
-import { campusEvents, notificationOptions, privacyOptions, users as mockUsers } from './data/mockData.js'
+import { notificationOptions, privacyOptions, users as mockUsers } from './data/mockData.js'
 import useAccount from './hooks/useAccount.js'
 import useActivities from './hooks/useActivities.js'
 import useConnections from './hooks/useConnections.js'
 import useConversations from './hooks/useConversations.js'
+import useEvents from './hooks/useEvents.js'
 import useNotifications from './hooks/useNotifications.js'
 import usePeople from './hooks/usePeople.js'
-import { formatWhen, groupMyActivities, isPast, shortName } from './utils/helpers.js'
+import { formatWhen, groupMyActivities, shortName } from './utils/helpers.js'
 import ActivityDetails from './views/ActivityDetails.jsx'
 import ActivityPosted from './views/ActivityPosted.jsx'
 import ChatPage from './views/ChatPage.jsx'
@@ -35,7 +36,6 @@ import StudentProfile from './views/StudentProfile.jsx'
 
 const mockUsersById = Object.fromEntries(mockUsers.map((user) => [user.id, user]))
 const ROOT_TABS = ['home', 'explore', 'create', 'messages', 'profile', 'notifications']
-const upcomingEvents = () => campusEvents.filter((event) => !isPast(event))
 
 // The signed-in app. App.jsx renders this with key={user id}, so signing in as a
 // different student starts with fresh state.
@@ -94,7 +94,6 @@ function MainApp({ session, onSignOut, onSessionChange }) {
   // ---------- Data ----------
   const { profile, settings, saveProfile, toggleSetting } = useAccount(session, {
     onSessionChange,
-    onInvalidSession: () => onSignOut('That account no longer exists. Please sign in again.'),
   })
   const {
     activities,
@@ -336,25 +335,26 @@ function MainApp({ session, onSignOut, onSessionChange }) {
     })
   }
 
-  // ---------- Campus events (prototype data) ----------
+  // ---------- Campus events ----------
   const [selectedEventId, setSelectedEventId] = useState(null)
-  const [interestedEventIds, setInterestedEventIds] = useState([])
+  const { events, toggleInterest } = useEvents()
+  const interestedEventIds = events.filter((event) => event.interested).map((event) => event.id)
   const closeEvent = useCallback(() => setSelectedEventId(null), [])
-  function toggleInterested(eventId) {
-    setInterestedEventIds((current) =>
-      current.includes(eventId) ? current.filter((id) => id !== eventId) : [...current, eventId],
-    )
+  async function handleToggleInterest(event) {
+    const result = await toggleInterest(event)
+    if (!result.ok) return showError(result.error)
+    showNotice(result.event.interested ? `You're interested in ${event.title}` : 'Removed from your interested events')
   }
 
   // ---------- Pick the screen ----------
   const selectedActivity = activities.find((activity) => activity.id === selectedActivityId)
-  const selectedEvent = campusEvents.find((event) => event.id === selectedEventId)
+  const selectedEvent = events.find((event) => event.id === selectedEventId)
   const myGroups = groupMyActivities(activities, currentUserId)
   const loadProps = { loadStatus: activitiesStatus, loadError: activitiesError, onRetry: reloadActivities }
   const feedProps = {
     ...loadProps,
     activities,
-    events: upcomingEvents(),
+    events,
     students,
     getUser,
     connectionStatusOf: connections.statusOf,
@@ -539,8 +539,7 @@ function MainApp({ session, onSignOut, onSessionChange }) {
           <Modal title={selectedEvent.title} onClose={closeEvent}>
             <EventDetails
               event={selectedEvent}
-              isInterested={interestedEventIds.includes(selectedEvent.id)}
-              onToggleInterested={toggleInterested}
+              onToggleInterested={handleToggleInterest}
             />
           </Modal>
         )}

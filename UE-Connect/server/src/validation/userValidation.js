@@ -48,6 +48,13 @@ export function validateUser(body, { fields, partial = false }) {
   return { values, errors };
 }
 
+// bcrypt only uses the first 72 bytes, so longer passwords are rejected.
+export function validatePassword(password) {
+  if (typeof password !== 'string' || password.length < 8) return 'Use at least 8 characters.';
+  if (Buffer.byteLength(password) > 72) return 'Use 72 characters or fewer.';
+  return null;
+}
+
 // { showInterests: false, newMessages: true } -> checked copy, or errors.
 export function validateSettings(body) {
   const errors = {};

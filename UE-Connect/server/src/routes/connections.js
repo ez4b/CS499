@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { transaction } from '../db/connection.js';
-import { demoUser } from '../middleware/demoUser.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 import {
   acceptRequest,
   createRequest,
@@ -14,7 +14,7 @@ import { findUserById } from '../models/userModel.js';
 import { HttpError } from '../utils/httpError.js';
 
 const router = Router();
-router.use(demoUser);
+router.use(requireAuth);
 
 function otherStudent(value, me) {
   const id = Number(value);

@@ -37,6 +37,7 @@ const SCHEMA = `
     class_year  TEXT    NOT NULL CHECK (class_year IN (${list(CLASS_YEARS)})),
     major       TEXT    NOT NULL DEFAULT '',
     bio         TEXT    NOT NULL DEFAULT '',
+    password_hash TEXT,  -- bcrypt hash, never the password itself
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
   );
 
@@ -61,6 +62,33 @@ const SCHEMA = `
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     joined_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (activity_id, user_id)
+  );
+
+  -- Signed-in sessions. Only a SHA-256 hash of each token is stored, so a copy of
+  -- the database cannot be used to sign in as someone.
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash  TEXT    PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    expires_at  TEXT    NOT NULL
+  );
+
+  -- Campus events (Milestone 1 optional data) and who is interested in them.
+  CREATE TABLE IF NOT EXISTS campus_events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    title        TEXT    NOT NULL CHECK (length(title) BETWEEN 1 AND 80),
+    date         TEXT    NOT NULL,  -- YYYY-MM-DD
+    time         TEXT    NOT NULL,  -- HH:MM
+    location     TEXT    NOT NULL,
+    organizer    TEXT    NOT NULL,
+    description  TEXT    NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS event_interests (
+    event_id    INTEGER NOT NULL REFERENCES campus_events(id) ON DELETE CASCADE,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (event_id, user_id)
   );
 
   -- Interests each student picked (Milestone 1: "user interests").
@@ -134,11 +162,17 @@ function migrate() {
   if (!userColumns.includes('major')) {
     db.exec("ALTER TABLE users ADD COLUMN major TEXT NOT NULL DEFAULT ''");
   }
+  if (!userColumns.includes('password_hash')) {
+    db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+  }
 }
 
 // Used by "npm run db:reset" to start over with fresh sample data.
 export function dropSchema() {
   db.exec(`
+    DROP TABLE IF EXISTS sessions;
+    DROP TABLE IF EXISTS event_interests;
+    DROP TABLE IF EXISTS campus_events;
     DROP TABLE IF EXISTS notifications;
     DROP TABLE IF EXISTS messages;
     DROP TABLE IF EXISTS connections;

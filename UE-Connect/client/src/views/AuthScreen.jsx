@@ -4,17 +4,18 @@ import Avatar from '../components/Avatar.jsx'
 import FilterChips from '../components/FilterChips.jsx'
 import FormField from '../components/FormField.jsx'
 import Icon from '../components/Icon.jsx'
-import { classYears, interestOptions, users } from '../data/mockData.js'
+import { DEMO_PASSWORD, classYears, interestOptions, users } from '../data/mockData.js'
 import { personSubtitle, shortName } from '../utils/helpers.js'
 
 const UE_EMAIL = /^[a-z0-9._%+-]+@evansville\.edu$/i
-const EMPTY_SIGN_UP = { name: '', email: '', classYear: 'First-year', major: '', interests: [] }
+const EMPTY_SIGN_UP = { name: '', email: '', password: '', classYear: 'First-year', major: '', interests: [] }
 
 // Welcome / Sign in and Set Up Profile (Milestone 1 wireframes, Figma styling).
-// DEMO SIGN-IN: no password is checked. This is not secure authentication.
+// The server checks passwords against bcrypt hashes and returns a session token.
 function AuthScreen({ onSignIn, onRegister, notice }) {
   const [mode, setMode] = useState('signIn') // "signIn" or "signUp"
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [form, setForm] = useState(EMPTY_SIGN_UP)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
@@ -35,8 +36,10 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
 
   function handleSignIn(event) {
     event.preventDefault()
-    const newErrors = UE_EMAIL.test(email.trim()) ? {} : { email: 'Use your UE email (name@evansville.edu).' }
-    submit(() => onSignIn(email), newErrors)
+    const newErrors = {}
+    if (!UE_EMAIL.test(email.trim())) newErrors.email = 'Use your UE email (name@evansville.edu).'
+    if (!password) newErrors.password = 'Enter your password.'
+    submit(() => onSignIn(email, password), newErrors)
   }
 
   function handleSignUp(event) {
@@ -44,6 +47,7 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
     const newErrors = {}
     if (!form.name.trim()) newErrors.name = 'Add your name so people know who you are.'
     if (!UE_EMAIL.test(form.email.trim())) newErrors.email = 'Use your UE email (name@evansville.edu).'
+    if (form.password.length < 8) newErrors.password = 'Use at least 8 characters.'
     submit(
       () => onRegister({ ...form, name: form.name.trim(), email: form.email.trim().toLowerCase(), major: form.major.trim() }),
       newErrors,
@@ -94,6 +98,18 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
                   placeholder="name@evansville.edu"
                 />
               </FormField>
+              <FormField id="signin-password" label="Password" required error={errors.password}>
+                <input
+                  id="signin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value)
+                    setErrors({})
+                  }}
+                />
+              </FormField>
               <button type="submit" className="button full-width" disabled={busy}>
                 {busy ? 'Signing in...' : 'Sign in'}
               </button>
@@ -108,7 +124,10 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
 
             <section className="auth-demo">
               <h2 className="list-label">Demo accounts</h2>
-              <p className="muted small">Tap a student to sign in as them.</p>
+              <p className="muted small">
+                Sample students for trying the app. Tap one to sign in, or use their email with the password{' '}
+                <strong>{DEMO_PASSWORD}</strong>.
+              </p>
               <div className="card list-card">
                 {users.slice(0, 6).map((user) => (
                   <button
@@ -116,7 +135,7 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
                     type="button"
                     className="demo-account"
                     disabled={busy}
-                    onClick={() => submit(() => onSignIn(user.email), {})}
+                    onClick={() => submit(() => onSignIn(user.email, DEMO_PASSWORD), {})}
                   >
                     <Avatar name={user.name} id={user.id} />
                     <span className="person-text">
@@ -144,6 +163,15 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
                 value={form.email}
                 onChange={(e) => update('email', e.target.value)}
                 placeholder="name@evansville.edu"
+              />
+            </FormField>
+            <FormField id="signup-password" label="Password" required error={errors.password} hint="At least 8 characters.">
+              <input
+                id="signup-password"
+                type="password"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => update('password', e.target.value)}
               />
             </FormField>
             <div className="input-pair">
@@ -186,8 +214,9 @@ function AuthScreen({ onSignIn, onRegister, notice }) {
 
         <p className="auth-disclaimer">
           <Icon name="lock" size={14} />
-          Demo sign-in: no password is checked, so this is not secure. In a real release, UE single sign-on would
-          replace it. {isApiEnabled ? 'Accounts are stored in the SQLite database.' : 'Demo mode: accounts are not saved.'}
+          {isApiEnabled
+            ? 'Passwords are stored only as bcrypt hashes, and each sign-in gets its own session token.'
+            : 'Demo mode (no server): accounts are checked in your browser and nothing is saved.'}
         </p>
       </div>
     </div>

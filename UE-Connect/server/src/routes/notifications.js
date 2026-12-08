@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { demoUser } from '../middleware/demoUser.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 import { clearNotifications, findNotifications, markAllRead, markRead } from '../models/notificationModel.js';
 import { HttpError } from '../utils/httpError.js';
 
 const router = Router();
-router.use(demoUser);
+router.use(requireAuth);
 
 function listFor(userId) {
   const notifications = findNotifications(userId);
