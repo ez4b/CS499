@@ -2,100 +2,72 @@
 // Run with: npm test  (uses its own temporary SQLite file)
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTestServer } from './testServer.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-let api;
-let send;
-let db;
-let DEMO_PASSWORD;
-let stop;
+const tempDir = mkdtempSync(join(tmpdir(), 'ue-connect-social-'));
+process.env.DB_FILE = join(tempDir, 'test.db');
+
+const { default: app } = await import('../src/app.js');
+const { initDatabase } = await import('../src/db/init.js');
+const { default: db } = await import('../src/db/connection.js');
+
+let server;
+let baseUrl;
+
+async function api(method, path, { body, userId = 1 } = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Demo-User-Id': String(userId) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
 
 before(async () => {
-  ({ api, send, db, DEMO_PASSWORD, stop } = await startTestServer('social'));
+  initDatabase();
+  server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  baseUrl = `http://localhost:${server.address().port}/api`;
 });
 
-after(() => stop());
+after(() => {
+  server.close();
+  db.close();
+  rmSync(tempDir, { recursive: true, force: true });
+});
 
-describe('sign-in, passwords, and sessions', () => {
-  test('login with the right password returns a token and the account', async () => {
-    const { status, body } = await send('POST', '/auth/login', {
-      body: { email: 'RS001@evansville.edu', password: DEMO_PASSWORD },
-    });
+describe('demo sign-in and accounts', () => {
+  test('login finds an account by UE email', async () => {
+    const { status, body } = await api('POST', '/auth/login', { body: { email: 'RS001@evansville.edu' } });
     assert.equal(status, 200);
-    assert.ok(body.token.length >= 32);
     assert.equal(body.user.name, 'Roman Sanders');
     assert.deepEqual(body.user.interests, ['Basketball', 'Fitness', 'Running']);
-    assert.equal(body.user.passwordHash, undefined); // the hash is never sent
+    assert.equal(body.settings.showInterests, true);
   });
 
-  test('wrong password, unknown email, and bad input are rejected', async () => {
-    const wrong = await send('POST', '/auth/login', { body: { email: 'rs001@evansville.edu', password: 'nope-nope' } });
-    assert.equal(wrong.status, 401);
-    const unknown = await send('POST', '/auth/login', { body: { email: 'nobody@evansville.edu', password: 'whatever1' } });
-    assert.equal(unknown.status, 401);
-    assert.equal(unknown.body.error, wrong.body.error); // same message either way
-    assert.equal((await send('POST', '/auth/login', { body: { email: 'a@gmail.com', password: 'x' } })).status, 400);
+  test('login rejects non-UE emails and unknown accounts', async () => {
+    assert.equal((await api('POST', '/auth/login', { body: { email: 'a@gmail.com' } })).status, 400);
+    assert.equal((await api('POST', '/auth/login', { body: { email: 'nobody@evansville.edu' } })).status, 404);
   });
 
-  test('protected routes need a valid token', async () => {
-    assert.equal((await api('GET', '/activities', { userId: null })).status, 401);
-    assert.equal((await send('GET', '/activities', { token: 'made-up-token' })).status, 401);
-    assert.equal((await api('GET', '/activities')).status, 200);
-  });
-
-  test('register hashes the password with bcrypt and signs the student in', async () => {
-    const created = await send('POST', '/auth/register', {
-      body: { name: 'New Student', email: 'ns999@evansville.edu', password: 'my-secret-pw', classYear: 'First-year', major: 'History', interests: ['Movies'] },
+  test('register creates a student; duplicates and bad input are rejected', async () => {
+    const created = await api('POST', '/auth/register', {
+      body: { name: 'New Student', email: 'ns999@evansville.edu', classYear: 'First-year', major: 'History', interests: ['Movies'] },
     });
     assert.equal(created.status, 201);
-    assert.ok(created.body.token);
     assert.deepEqual(created.body.user.interests, ['Movies']);
-
-    const stored = db.prepare('SELECT password_hash FROM users WHERE email = ?').get('ns999@evansville.edu');
-    assert.notEqual(stored.password_hash, 'my-secret-pw');
-    assert.match(stored.password_hash, /^\$2[aby]\$10\$/); // bcrypt format, cost 10
-
-    const login = await send('POST', '/auth/login', { body: { email: 'ns999@evansville.edu', password: 'my-secret-pw' } });
-    assert.equal(login.status, 200);
-  });
-
-  test('register rejects duplicates, short passwords, and bad fields', async () => {
-    const again = await send('POST', '/auth/register', {
-      body: { name: 'Copy', email: 'ns999@evansville.edu', password: 'long-enough', classYear: 'Senior', major: '' },
+    const again = await api('POST', '/auth/register', {
+      body: { name: 'Copy', email: 'ns999@evansville.edu', classYear: 'Senior', major: '' },
     });
     assert.equal(again.status, 409);
-    const bad = await send('POST', '/auth/register', {
-      body: { name: '', email: 'x@yahoo.com', password: 'short', classYear: 'Freshman', interests: ['Skydiving'] },
+    const bad = await api('POST', '/auth/register', {
+      body: { name: '', email: 'x@yahoo.com', classYear: 'Freshman', interests: ['Skydiving'] },
     });
     assert.equal(bad.status, 400);
-    for (const field of ['name', 'email', 'password', 'classYear', 'interests']) assert.ok(bad.body.details[field], field);
-  });
-
-  test('logout ends the session', async () => {
-    const login = await send('POST', '/auth/login', { body: { email: 'mp006@evansville.edu', password: DEMO_PASSWORD } });
-    const token = login.body.token;
-    assert.equal((await send('GET', '/users/me', { token })).status, 200);
-    assert.equal((await send('POST', '/auth/logout', { token })).status, 204);
-    assert.equal((await send('GET', '/users/me', { token })).status, 401);
-  });
-});
-
-describe('campus events', () => {
-  test('list events, mark interested, and remove it', async () => {
-    const list = await api('GET', '/events');
-    assert.equal(list.status, 200);
-    assert.ok(list.body.length >= 3);
-    const event = list.body[0];
-    assert.equal(event.interested, false);
-
-    const marked = await api('POST', `/events/${event.id}/interest`);
-    assert.equal(marked.status, 201);
-    assert.equal(marked.body.interested, true);
-    assert.equal(marked.body.interestedCount, event.interestedCount + 1);
-
-    const removed = await api('DELETE', `/events/${event.id}/interest`);
-    assert.equal(removed.body.interested, false);
-    assert.equal((await api('POST', '/events/999/interest')).status, 404);
+    assert.ok(bad.body.details.name && bad.body.details.email && bad.body.details.classYear && bad.body.details.interests);
   });
 });
 

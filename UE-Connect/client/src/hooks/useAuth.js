@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { authApi } from '../api/authApi.js'
-import { isApiEnabled, onUnauthorized, setAuthToken } from '../api/client.js'
-import { DEMO_PASSWORD, getDefaultSettings, notificationOptions, privacyOptions, users } from '../data/mockData.js'
+import { isApiEnabled, setApiUser } from '../api/client.js'
+import { getDefaultSettings, notificationOptions, privacyOptions, users } from '../data/mockData.js'
 
-// Sign in, sign up, and sign out.
-// API mode: the server checks the password against a bcrypt hash and returns a
-// session token. The token is kept in localStorage and sent with every request.
-// Demo mode (GitHub Pages, no server): sample accounts checked in the browser.
+// DEMO SIGN-IN - NOT SECURE AUTHENTICATION.
+// Signing in looks up a student by UE email (no password). The chosen student's id
+// is remembered in localStorage and sent to the API as the X-Demo-User-Id header.
+// Real University of Evansville single sign-on would replace this.
 
 const STORAGE_KEY = 'ue-connect-session'
 const defaultSettings = () => ({ ...getDefaultSettings(privacyOptions), ...getDefaultSettings(notificationOptions) })
@@ -15,7 +15,7 @@ function readSession() {
   try {
     const session = JSON.parse(localStorage.getItem(STORAGE_KEY))
     if (session?.user?.id) {
-      setAuthToken(session.token) // so the first API calls are already signed in
+      setApiUser(session.user.id) // so the first API calls already know who is signed in
       return session
     }
   } catch {
@@ -33,55 +33,31 @@ function writeSession(session) {
   }
 }
 
-// Demo mode only: sample students (all use DEMO_PASSWORD) plus accounts created in this tab.
-const localAccounts = users.map((user) => ({ ...user, password: DEMO_PASSWORD }))
-
-const failed = (err) => ({ ok: false, error: err.message, details: err.details })
+// Demo mode (no API): accounts are the mock students plus any created in this browser.
+const localAccounts = [...users]
 
 export default function useAuth() {
-  const [session, setSession] = useState(readSession) // { token, user, settings } or null
-  const [notice, setNotice] = useState('')
+  const [session, setSession] = useState(readSession) // { user, settings } or null
 
   function start(newSession) {
-    setAuthToken(newSession.token)
+    setApiUser(newSession.user.id)
     writeSession(newSession)
-    setNotice('')
     setSession(newSession)
   }
 
-  function end(message) {
-    setAuthToken(null)
-    writeSession(null)
-    setNotice(message)
-    setSession(null)
-  }
-
-  // If the server says the session is no longer valid, go back to the sign-in screen.
-  useEffect(() => {
-    onUnauthorized(() => {
-      setAuthToken(null)
-      writeSession(null)
-      setNotice('Your session ended. Please sign in again.')
-      setSession(null)
-    })
-    return () => onUnauthorized(null)
-  }, [])
-
-  // Each returns { ok } or { ok: false, error, details }
-  async function signIn(email, password) {
+  // Returns { ok } or { ok: false, error, details }
+  async function signIn(email) {
     try {
       if (isApiEnabled) {
-        start(await authApi.login(email.trim(), password))
+        start(await authApi.login(email.trim()))
       } else {
         const user = localAccounts.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
-        if (!user || user.password !== password) return failed(new Error('Incorrect email or password.'))
-        const publicUser = { ...user }
-        delete publicUser.password
-        start({ token: 'demo', user: publicUser, settings: defaultSettings() })
+        if (!user) return { ok: false, error: 'No account with this email yet.', details: { email: 'No account with this email yet.' } }
+        start({ user, settings: defaultSettings() })
       }
       return { ok: true }
     } catch (err) {
-      return failed(err)
+      return { ok: false, error: err.message, details: err.details }
     }
   }
 
@@ -91,25 +67,23 @@ export default function useAuth() {
         start(await authApi.register(values))
       } else {
         if (localAccounts.some((u) => u.email.toLowerCase() === values.email.toLowerCase())) {
-          return failed(Object.assign(new Error('An account with that email already exists.'), {
-            details: { email: 'This email already has an account.' },
-          }))
+          return { ok: false, error: 'An account with that email already exists.', details: { email: 'This email already has an account.' } }
         }
-        const { password, ...profile } = values
-        const user = { id: 100 + localAccounts.length, bio: '', ...profile }
-        localAccounts.push({ ...user, password })
-        start({ token: 'demo', user, settings: defaultSettings() })
+        const user = { id: 100 + localAccounts.length, bio: '', ...values }
+        localAccounts.push(user)
+        start({ user, settings: defaultSettings() })
       }
       return { ok: true }
     } catch (err) {
-      return failed(err)
+      return { ok: false, error: err.message, details: err.details }
     }
   }
 
   function signOut() {
-    // Ends the session on the server (the request is sent before the token is cleared).
     if (isApiEnabled) authApi.logout().catch(() => {})
-    end('You signed out.')
+    setApiUser(null)
+    writeSession(null)
+    setSession(null)
   }
 
   // Keep the saved session in sync after profile or settings changes.
@@ -121,5 +95,5 @@ export default function useAuth() {
     })
   }
 
-  return { session, notice, signIn, register, signOut, updateSession }
+  return { session, signIn, register, signOut, updateSession }
 }

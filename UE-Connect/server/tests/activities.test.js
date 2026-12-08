@@ -1,15 +1,35 @@
 // API tests for the activities endpoints.
 // Run with: npm test
-// Each run uses a fresh temporary SQLite file (see testServer.js), so your real data is never touched.
+// Each run uses a fresh temporary SQLite file, so your real data/ue-connect.db is never touched.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTestServer } from './testServer.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-let api;
+const tempDir = mkdtempSync(join(tmpdir(), 'ue-connect-test-'));
+process.env.DB_FILE = join(tempDir, 'test.db');
+process.env.DEMO_USER_ID = '1';
+
+// Import after DB_FILE is set so the app opens the temporary database.
+const { default: app } = await import('../src/app.js');
+const { initDatabase } = await import('../src/db/init.js');
+const { default: db } = await import('../src/db/connection.js');
+const { daysFromToday } = await import('../src/utils/dates.js');
+
+let server;
 let baseUrl;
-let db;
-let stop;
-let daysFromToday;
+
+// Small helper: sends a request as a given demo user and returns { status, body }.
+async function api(method, path, { body, userId = 1 } = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Demo-User-Id': String(userId) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
 
 const validActivity = () => ({
   title: 'Test Chess Night',
@@ -22,11 +42,17 @@ const validActivity = () => ({
 });
 
 before(async () => {
-  ({ api, baseUrl, db, stop } = await startTestServer('activities'));
-  ({ daysFromToday } = await import('../src/utils/dates.js'));
+  initDatabase();
+  server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  baseUrl = `http://localhost:${server.address().port}/api`;
 });
 
-after(() => stop());
+after(() => {
+  server.close();
+  db.close();
+  rmSync(tempDir, { recursive: true, force: true });
+});
 
 describe('health and reading data', () => {
   test('GET /health reports the database is connected', async () => {

@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isApiEnabled } from '../api/client.js'
 import { usersApi } from '../api/usersApi.js'
 
 // The signed-in student's profile and settings.
 // API mode: saved with PATCH /api/users/me and /api/users/me/settings (SQLite).
 // Demo mode: kept in React state and the browser session.
-export default function useAccount(session, { onSessionChange }) {
+export default function useAccount(session, { onSessionChange, onInvalidSession }) {
   const [profile, setProfile] = useState(session.user)
   const [settings, setSettings] = useState(session.settings)
+  const onInvalidRef = useRef(onInvalidSession)
+
+  useEffect(() => {
+    onInvalidRef.current = onInvalidSession
+  }, [onInvalidSession])
 
   // Refresh from the server once (picks up changes made elsewhere).
   useEffect(() => {
@@ -20,8 +25,9 @@ export default function useAccount(session, { onSessionChange }) {
         setProfile(data.user)
         setSettings(data.settings)
       })
-      .catch(() => {
-        // Keep the saved copy. A 401 (session ended) is handled in useAuth.
+      .catch((err) => {
+        // 401 = this account no longer exists (for example after "npm run db:reset").
+        if (request.active && err.status === 401) onInvalidRef.current?.()
       })
     return () => {
       request.active = false

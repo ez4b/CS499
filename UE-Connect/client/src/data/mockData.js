@@ -12,9 +12,6 @@ import { daysFromToday } from '../utils/helpers.js'
 // Time n minutes ago as an ISO string (keeps sample messages recent).
 const minutesAgo = (n) => new Date(Date.now() - n * 60000).toISOString()
 
-// Demo mode only: every sample account uses this password (same as the database seed).
-export const DEMO_PASSWORD = 'ueconnect123'
-
 export const activityCategories = ['Sports', 'Study', 'Social', 'Food', 'Fitness', 'Gaming']
 
 export const interestOptions = [
@@ -85,11 +82,11 @@ export const activities = [
   { id: 10, title: 'Dinner at E3', category: 'Food', date: daysFromToday(-2), time: '18:00', location: 'E3 Dining', description: 'Dinner after the late lab.', hostId: 4, participantIds: [1, 7], maxParticipants: 6, status: 'active' },
 ]
 
-// Demo-mode campus events, in the same shape as GET /api/events (ids match the seed).
+// Sample campus events. Placeholders, not an official UE event calendar.
 export const campusEvents = [
-  { id: 1, title: 'Late Night Pancakes', date: daysFromToday(2), time: '21:30', location: 'E3 Dining', organizer: 'Dining services', description: 'A finals-week study break with free pancakes.', interestedCount: 2, interested: false },
-  { id: 2, title: 'Ping Pong Tournament', date: daysFromToday(4), time: '18:00', location: 'Hale Hall', organizer: 'Hall council', description: 'Single-elimination bracket. Sign up at the door, paddles provided.', interestedCount: 1, interested: false },
-  { id: 3, title: 'Winter Fest', date: daysFromToday(8), time: '17:00', location: 'The Oval', organizer: 'Student activities', description: 'Hot chocolate, music, and lawn games before winter break.', interestedCount: 1, interested: false },
+  { id: 'e1', title: 'Late Night Pancakes', date: daysFromToday(2), time: '21:30', location: 'E3 Dining', organizer: 'Dining services (sample)', description: 'A finals-week study break with free pancakes.' },
+  { id: 'e2', title: 'Ping Pong Tournament', date: daysFromToday(4), time: '18:00', location: 'Hale Hall', organizer: 'Hall council (sample)', description: 'Single-elimination bracket. Sign up at the door, paddles provided.' },
+  { id: 'e3', title: 'Winter Fest', date: daysFromToday(8), time: '17:00', location: 'The Oval', organizer: 'Student activities (sample)', description: 'Hot chocolate, music, and lawn games before winter break.' },
 ]
 
 // Demo-mode conversations, in the same shape as GET /api/conversations.

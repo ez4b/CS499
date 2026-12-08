@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/requireAuth.js';
+import { demoUser } from '../middleware/demoUser.js';
 import { findActivities } from '../models/activityModel.js';
 import { findConnectionBetween, statusFor } from '../models/connectionModel.js';
 import {
@@ -15,7 +15,7 @@ import { HttpError } from '../utils/httpError.js';
 import { validateSettings, validateUser } from '../validation/userValidation.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(demoUser);
 
 // GET /api/users  -> students in People search (respects "Show profile in discovery")
 router.get('/', (req, res) => {

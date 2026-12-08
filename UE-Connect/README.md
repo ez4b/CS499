@@ -12,7 +12,7 @@ It is a full-stack application: a **React** frontend, a RESTful **Node.js/Expres
 
 | Sign in | Home | Explore | Activity details |
 | --- | --- | --- | --- |
-| ![Sign-in screen with email and password fields and sample accounts](docs/screenshots/sign-in.png) | ![Home screen with quick-access counts, Up next, and suggestions](docs/screenshots/home.png) | ![Explore screen with search, category chips, and activity cards](docs/screenshots/explore.png) | ![Basketball Night details with capacity bar, group chat, and who's going](docs/screenshots/activity-details.png) |
+| ![Sign-in screen with a UE email field and sample student accounts](docs/screenshots/sign-in.png) | ![Home screen with quick-access counts, Up next, and suggestions](docs/screenshots/home.png) | ![Explore screen with search, category chips, and activity cards](docs/screenshots/explore.png) | ![Basketball Night details with capacity bar, group chat, and who's going](docs/screenshots/activity-details.png) |
 
 | New activity (validation) | Group chat | Profile |
 | --- | --- | --- |
@@ -27,7 +27,6 @@ It is a full-stack application: a **React** frontend, a RESTful **Node.js/Expres
 | Frontend | React 19, Vite 8, plain CSS (mobile-first, based on our CS 350 Figma prototype) |
 | Backend | Node.js 22, Express 5, cors, dotenv |
 | Database | SQLite through Node's built-in `node:sqlite` module (no separate database server to install) |
-| Security | bcryptjs (password hashing), random session tokens stored as SHA-256 hashes |
 | Testing | Node's built-in test runner (`node:test`), oxlint for the frontend |
 | Deployment | GitHub Pages (frontend) with the `gh-pages` package |
 
@@ -37,7 +36,7 @@ It is a full-stack application: a **React** frontend, a RESTful **Node.js/Expres
 
 | Area | What a student can do |
 | --- | --- |
-| **Account** | Create an account with a UE email (`@evansville.edu`) and password, sign in, and sign out. Passwords are hashed with bcrypt. |
+| **Account** | Sign in with a UE email (`@evansville.edu`) or tap a sample student, create an account (name, email, class year, major, interests), and sign out. Sign-in is a simple demo with no password; see [Known Issues](#known-issues-and-future-improvements). |
 | **Home** | See counts of what they're hosting and joined, their connections, and unread notifications. Also **Up next**, suggestions that match their interests ("Because you like Basketball") with one-tap Join, what's happening this week, campus events, and people they may know. |
 | **Explore** | Search and filter activities by category, see campus events, use a simple campus map, and search for students by name, major, or interest. |
 | **Activities (full CRUD)** | **Create** an activity (title, category, date and time, location, available spots, description). **Read** the list and details (host, participants, spots left). **Update** it with Edit. **Delete** it with Cancel, which marks it canceled so people who joined can still see what happened. Join and leave, with a participant limit and an Undo. My activities has Hosting, Joined, and Past tabs. |
@@ -45,7 +44,7 @@ It is a full-stack application: a **React** frontend, a RESTful **Node.js/Expres
 | **Connections** | Send a connect request, cancel it, accept or decline incoming requests, and remove a connection. |
 | **Notifications** | Someone joined or left your activity, the host changed or canceled an activity you joined, new messages, and connect requests. Unread items are highlighted, with **Mark all as read** and **Clear all**. |
 | **Profile and settings** | Edit name, class year, major, bio, and interests. Privacy settings: show in search, show interests, show joined activities, allow direct messages. Notification preferences. The server enforces these settings. |
-| **Campus events** | Browse upcoming sample events and mark yourself **Interested**. |
+| **Campus events** | Browse upcoming sample events and mark yourself **Interested** (sample data in the browser; not stored in the database). |
 
 Every screen handles loading, errors (with **Try Again**), empty lists, and success messages. Forms are validated in the browser **and** on the server.
 
@@ -118,7 +117,7 @@ The frontend reads `VITE_API_URL` from `client/.env.development`, which is alrea
 npm run db:init       # in server/: creates the tables and loads the sample data
 ```
 
-This creates `server/data/ue-connect.db` with 9 sample students, 10 activities, messages, connections, notifications, and 3 campus events. The server also does this automatically the first time it starts.
+This creates `server/data/ue-connect.db` with 9 sample students, 10 activities, messages, connections, and notifications. The server also does this automatically the first time it starts.
 
 `npm run db:reset` deletes everything and reloads fresh sample data. Sample dates are relative to the day you seed, so run it again if the sample activities have moved into the past.
 
@@ -138,7 +137,7 @@ npm run dev           # open http://localhost:5173/CS499/
 
 ### 5. Sign in
 
-Tap one of the sample students on the sign-in screen, or type their email with the password **`ueconnect123`** (for example `bn000@evansville.edu` for Bakhrom N. or `rs001@evansville.edu` for Roman S.). You can also create your own account. To try features between two students, sign in as a different student in a private window.
+Tap one of the sample students on the sign-in screen, or type their UE email (for example `bn000@evansville.edu` for Bakhrom N. or `rs001@evansville.edu` for Roman S.). You can also create your own account. To try features between two students, sign in as a different student in a private window.
 
 **Check it's using the database:** there is no yellow "Demo mode" banner, and http://localhost:5000/api/health shows `{"api":"ok","database":"ok", ...}`.
 
@@ -146,7 +145,7 @@ Tap one of the sample students on the sign-in screen, or type their email with t
 
 ## API Documentation
 
-Base URL: `http://localhost:5000/api`. Requests and responses are JSON. Except `/health`, `/auth/login`, and `/auth/register`, every route needs the header `Authorization: Bearer <token>`, using the token returned by sign-in.
+Base URL: `http://localhost:5000/api`. Requests and responses are JSON. Except `/health` and `/auth`, every route acts as the student whose id is in the `X-Demo-User-Id` header. The React app sets this header after sign-in.
 
 Errors always look like this, and never include stack traces or internal details:
 
@@ -154,27 +153,26 @@ Errors always look like this, and never include stack traces or internal details
 { "error": "Please fix the highlighted fields.", "details": { "title": "Title is required." } }
 ```
 
-`details` is only included for validation errors. Status codes: **200** OK, **201** created, **204** no content, **400** invalid input, **401** not signed in or wrong password, **403** not allowed (for example, editing someone else's activity), **404** not found, **409** conflict (for example, the activity is full or you already joined), **500** unexpected server error.
+`details` is only included for validation errors. Status codes: **200** OK, **201** created, **204** no content, **400** invalid input, **401** unknown student, **403** not allowed (for example, editing someone else's activity), **404** not found, **409** conflict (for example, the activity is full or you already joined), **500** unexpected server error.
 
 ### Auth
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/auth/register` | Create an account (password hashed with bcrypt) and sign in |
-| POST | `/auth/login` | Sign in with UE email and password |
-| POST | `/auth/logout` | End this session |
+| POST | `/auth/register` | Create an account |
+| POST | `/auth/login` | Sign in with a UE email (demo sign-in, no password) |
+| POST | `/auth/logout` | Sign out |
 
 ```http
 POST /api/auth/login
-{ "email": "bn000@evansville.edu", "password": "ueconnect123" }
+{ "email": "bn000@evansville.edu" }
 
 200 OK
-{ "token": "9f2c…(64 hex characters)",
-  "user": { "id": 1, "name": "Bakhrom N.", "email": "bn000@evansville.edu", "classYear": "Senior",
+{ "user": { "id": 1, "name": "Bakhrom N.", "email": "bn000@evansville.edu", "classYear": "Senior",
             "major": "Computer Science", "bio": "…", "interests": ["Basketball", "Coding", "Soccer"] },
   "settings": { "showInDiscovery": true, "showInterests": true, "...": "..." } }
 
-401 Unauthorized   { "error": "Incorrect email or password." }
+404 Not Found   { "error": "No UE Connect account uses that email. Create one instead." }
 ```
 
 ### Activities (main data type, full CRUD)
@@ -191,7 +189,7 @@ POST /api/auth/login
 
 ```http
 POST /api/activities
-Authorization: Bearer <token>
+X-Demo-User-Id: 1
 { "title": "Ping Pong at Hale Hall", "category": "Sports", "date": "2026-12-10", "time": "19:00",
   "location": "Hale Hall", "description": "Casual games, paddles provided.", "maxParticipants": 4 }
 
@@ -233,8 +231,6 @@ Server-side rules: the title is 1–60 characters, the category comes from a fix
 | PATCH | `/notifications/:id` | Mark read or unread `{ "read": true }` |
 | POST | `/notifications/read-all` | Mark all as read |
 | DELETE | `/notifications` | Clear all |
-| GET | `/events` | Upcoming campus events, with `interestedCount` and whether you're interested |
-| POST / DELETE | `/events/:id/interest` | Mark or unmark yourself as interested |
 
 ## Database Overview
 
@@ -247,38 +243,31 @@ erDiagram
     activities ||--o{ activity_participants : has
     users ||--o{ user_interests : picks
     users ||--o{ user_settings : sets
-    users ||--o{ sessions : "signs in"
     users ||--o{ connections : "requests / receives"
     users ||--o{ messages : sends
     activities ||--o{ messages : "group chat"
     users ||--o{ notifications : receives
     activities ||--o{ notifications : about
-    campus_events ||--o{ event_interests : has
-    users ||--o{ event_interests : marks
 ```
 
 | Table | Key columns | Relationships and rules |
 | --- | --- | --- |
-| **users** | `id` (PK), `name`, `email` (UNIQUE), `class_year`, `major`, `bio`, `password_hash` | `class_year` must be one of 5 values. Only the bcrypt hash of the password is stored. |
+| **users** | `id` (PK), `name`, `email` (UNIQUE), `class_year`, `major`, `bio` | `class_year` must be one of 5 values. |
 | **activities** | `id` (PK), `title`, `category`, `date`, `time`, `location`, `description`, `max_participants`, `status`, `host_id` | `host_id` → users. CHECK constraints on lengths, category, size (2–50), and status (`active` / `canceled`). |
 | **activity_participants** | PK (`activity_id`, `user_id`), `joined_at` | Join table between users and activities. The composite key stops anyone joining twice. |
 | **user_interests** | PK (`user_id`, `interest`) | → users. The interest must come from a fixed list. |
 | **user_settings** | PK (`user_id`, `setting_key`), `enabled` | → users. Only settings that differ from the defaults are stored. |
-| **sessions** | `token_hash` (PK), `user_id`, `expires_at` | → users. Only a SHA-256 hash of each token is stored. Sessions last 7 days. |
 | **connections** | `id` (PK), `requester_id`, `addressee_id`, `status` (`pending` / `accepted`) | Both → users. UNIQUE (requester, addressee), and a student can't request themselves. |
 | **messages** | `id` (PK), `sender_id`, `recipient_id` **or** `activity_id`, `body`, `created_at` | A CHECK makes a message either a direct message or a group-chat message, never both. |
 | **notifications** | `id` (PK), `user_id`, `type`, `message`, `actor_id`, `activity_id`, `is_read` | → users and activities. The server creates them, unless the student turned that type off. |
-| **campus_events** | `id` (PK), `title`, `date`, `time`, `location`, `organizer`, `description` | Sample events. |
-| **event_interests** | PK (`event_id`, `user_id`) | Join table between users and events for "Interested". |
 
 ## Security
 
 - **SQL injection:** every query uses `?` placeholders (`server/src/models/`). User input is never pasted into SQL.
 - **Server-side validation** for every route that accepts input (`server/src/validation/`), on top of the checks in the React forms.
-- **Passwords** are hashed with bcrypt (cost 10) and never stored, logged, or returned. A wrong password and an unknown email get the same error message.
-- **Sessions:** a random 32-byte token per sign-in. Only its SHA-256 hash is stored, and it expires after 7 days. Logging out deletes the session.
+- **No passwords are stored.** Sign-in is a demo that identifies the student by UE email, so there are no passwords to hash. This isn't secure authentication; see Known Issues.
 - **Authorization:** only the host can edit or cancel an activity, only members can read a group chat, and privacy settings decide what other students can see.
-- **Secrets:** `.env` is ignored by Git, and only `.env.example` is committed. There are no API keys.
+- **Secrets:** `.env` is ignored by Git, and only `.env.example` is committed. There are no passwords or API keys.
 - **CORS:** only `CLIENT_ORIGIN` and local development ports may call the API.
 - **Errors:** unexpected errors are logged on the server, and the client only gets a generic message.
 
@@ -299,10 +288,10 @@ cd UE-Connect/server
 npm test
 ```
 
-There are **37 API tests** in `server/tests/`, using Node's built-in test runner. Each test file starts the real Express app on a temporary SQLite database (see `tests/testServer.js`), signs in as sample students with the real login route, and sends real HTTP requests. Your own `data/ue-connect.db` is never touched, and the temporary database is deleted afterwards.
+There are **33 API tests** in `server/tests/`, using Node's built-in test runner. Each test file points `DB_FILE` at a temporary SQLite database, starts the real Express app, and sends real HTTP requests as different sample students. Your own `data/ue-connect.db` is never touched, and the temporary database is deleted afterwards.
 
 - `activities.test.js` (19): listing and filters, getting one activity (400 and 404 cases), create with validation errors and malformed JSON, edit (host only), join and leave, duplicate joins, the participant limit, cancel as a soft delete, and foreign keys.
-- `social.test.js` (18): login and wrong passwords, routes that need a token, bcrypt hashing on register, logout, campus events, profiles and privacy, connections between two students, direct and group messages with permissions, and notifications (including preferences and read/unread).
+- `social.test.js` (14): sign-in and sign-up (including invalid and duplicate emails), profiles and privacy, connections between two students, direct and group messages with permissions, and notifications (including preferences and read/unread).
 
 The frontend is checked with `cd client && npm run lint && npm run build`.
 
@@ -312,8 +301,8 @@ Run locally with `npm run db:reset` first. Last run: December 7, 2026, with both
 
 | # | Workflow | Steps | Expected result | Result |
 | --- | --- | --- | --- | --- |
-| 1 | Sign in | Enter `bn000@evansville.edu` with a wrong password, then `ueconnect123` | Wrong password shows "Incorrect email or password."; the right one opens Home | Pass |
-| 2 | Create account | Create an account, leave fields empty, then fill them in with a password of 8+ characters | Inline errors, then signed in to the new account | Pass |
+| 1 | Sign in | Enter `nobody@evansville.edu`, then `bn000@evansville.edu` | The unknown email shows an error; the real one opens Home | Pass |
+| 2 | Create account | Create an account, leave fields empty, then fill them in | Inline errors, then signed in to the new account | Pass |
 | 3 | Read from DB | Open Home and Explore | Activities, events, and people load; no demo banner | Pass |
 | 4 | Create activity | Create → fill the form → Post activity | "Activity posted" screen; the activity appears on Home and Explore | Pass |
 | 5 | Persistence | After step 4, refresh the page and restart the server | The activity is still there | Pass |
@@ -326,24 +315,24 @@ Run locally with `npm run db:reset` first. Last run: December 7, 2026, with both
 | 12 | Notifications | As Roman, edit Basketball Night. As Bakhrom, open the bell | "Roman S. updated Basketball Night"; tapping it marks it read and opens the activity | Pass |
 | 13 | Privacy | Turn off "Show my interests", then view that profile as another student | Interests are hidden ("keeps their interests private") | Pass |
 | 14 | Errors | Stop the API server and reload | "Couldn't load activities" with a Try Again button | Pass |
-| 15 | Sign out | Profile → Sign out → confirm | Back to sign-in; the old session token no longer works | Pass |
+| 15 | Sign out | Profile → Sign out → confirm | Back to the sign-in screen with "You signed out." | Pass |
 | 16 | Responsive | Use a phone width (390px) and a desktop width | Bottom navigation on phones and header navigation on desktop; no sideways scrolling | Pass |
 
 ## Known Issues and Future Improvements
 
 - **No hosted backend.** The GitHub Pages site runs in demo mode with sample data. Hosting the API (for example on Render with a managed PostgreSQL database) would make the public link fully functional.
 - **SQLite instead of PostgreSQL.** This works well for one server. Moving to PostgreSQL would mean replacing the model functions with `pg` queries; the routes and the frontend wouldn't need to change.
-- **Session token in localStorage.** This is simple, but readable by scripts on the page. An httpOnly cookie would be safer.
-- **No real UE single sign-on and no password reset.** Accounts use a UE email address and a password, and the email isn't verified.
+- **Sign-in is a demo, not secure authentication.** There are no passwords, and the API trusts the `X-Demo-User-Id` header the app sends, so someone could act as another student. A real version would use UE single sign-on, or passwords hashed with bcrypt plus session tokens.
 - **Updates use polling.** New messages and notifications appear within about 5–15 seconds; WebSockets would make them instant.
 - **Sample data dates age.** Run `npm run db:reset` to bring the sample activities back to upcoming dates.
-- **Future ideas:** activity reminders, profile photos, editing or deleting messages, reporting or blocking students, and an admin view for adding campus events.
+- **Campus events are sample data** in the browser; "Interested" isn't saved.
+- **Future ideas:** real authentication, activity reminders, profile photos, editing or deleting messages, reporting or blocking students, and storing campus events in the database.
 
 ## AI Use Statement
 
 I used **Claude** (Anthropic's AI assistant, through Claude Code in VS Code) throughout this project. It wrote a large share of the code, tests, and documentation from my requirements and feedback, and helped me debug. I reviewed the changes, ran the app and the tests myself, and asked it to explain any part I didn't understand.
 
-- **What I used it for:** turning our Figma prototype into React components, setting up the Express routes and SQLite schema, writing the API tests, adding bcrypt password hashing and session tokens, running accessibility checks, and writing this README.
+- **What I used it for:** turning our Figma prototype into React components, setting up the Express routes and SQLite schema, writing the API tests, running accessibility checks, and writing this README.
 - **What I learned from it:**
   - How the React app reaches the backend: `fetch` in `client/src/api/client.js`, the `VITE_API_URL` setting, and CORS.
   - Why the tests use a temporary database (they set `DB_FILE` before the app loads).

@@ -6,17 +6,13 @@
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 export const isApiEnabled = API_URL !== ''
 
-// Session token from sign-in, sent with every request as "Authorization: Bearer <token>".
-let authToken = null
-// Called when the API answers 401 (the session ended), so the app can sign out.
-let unauthorizedHandler = null
+// Id of the signed-in student, sent with every request as X-Demo-User-Id.
+// This is DEMO sign-in, NOT secure authentication: there are no passwords or
+// tokens, it only tells the API which student is using the app.
+let currentUserId = null
 
-export function setAuthToken(token) {
-  authToken = token
-}
-
-export function onUnauthorized(handler) {
-  unauthorizedHandler = handler
+export function setApiUser(userId) {
+  currentUserId = userId
 }
 
 const TIMEOUT_MS = 8000
@@ -42,7 +38,7 @@ async function sendOnce(path, { method = 'GET', body } = {}) {
       method,
       headers: {
         'Content-Type': 'application/json',
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...(currentUserId ? { 'X-Demo-User-Id': String(currentUserId) } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
@@ -54,7 +50,6 @@ async function sendOnce(path, { method = 'GET', body } = {}) {
     clearTimeout(timer)
   }
 
-  if (response.status === 401 && !path.startsWith('/auth/')) unauthorizedHandler?.()
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {

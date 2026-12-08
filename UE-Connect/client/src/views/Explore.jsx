@@ -151,7 +151,7 @@ function Explore({
   function eventsTab() {
     return (
       <section className="section">
-        <p className="muted small">Sample campus events (not an official UE calendar). Tap one to mark yourself interested.</p>
+        <p className="muted small">Sample campus events for the prototype, not an official UE calendar.</p>
         {upcomingEvents.length === 0 ? (
           <EmptyState title="No events match your search" />
         ) : (

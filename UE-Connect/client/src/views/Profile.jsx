@@ -140,7 +140,7 @@ function Profile({
           <div>
             <p className="setting-label">{profile.email}</p>
             <p className="setting-description">
-              {isDatabaseBacked ? 'Your account and settings are saved in the database.' : 'Demo mode: nothing is saved.'}
+              Signed in with demo sign-in (no password). {isDatabaseBacked ? 'Your account is stored in the database.' : 'Demo mode: nothing is saved.'}
             </p>
           </div>
           <button type="button" className="button button-danger" onClick={onSignOut}>

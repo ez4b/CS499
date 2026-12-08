@@ -29,11 +29,6 @@ export function findUserById(id) {
   return row ? toUser(row) : null;
 }
 
-// Only used by sign-in. The hash is never sent to the browser.
-export function findPasswordHash(userId) {
-  return db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId)?.password_hash || null;
-}
-
 export function findUserByEmail(email) {
   const row = db.prepare(`${SELECT_USER} WHERE lower(email) = lower(?)`).get(email);
   return row ? toUser(row) : null;
@@ -96,11 +91,11 @@ export function findDirectory(viewerId) {
 
 // ---------- Create / update ----------
 
-export function createUser({ name, email, classYear, major, bio = '', interests = [], passwordHash }) {
+export function createUser({ name, email, classYear, major, bio = '', interests = [] }) {
   return transaction(() => {
     const { lastInsertRowid } = db
-      .prepare('INSERT INTO users (name, email, class_year, major, bio, password_hash) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(name, email, classYear, major, bio, passwordHash);
+      .prepare('INSERT INTO users (name, email, class_year, major, bio) VALUES (?, ?, ?, ?, ?)')
+      .run(name, email, classYear, major, bio);
     replaceInterests(Number(lastInsertRowid), interests);
     return Number(lastInsertRowid);
   });

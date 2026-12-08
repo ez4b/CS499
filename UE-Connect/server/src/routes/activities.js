@@ -11,7 +11,7 @@ import {
   updateActivity,
 } from '../models/activityModel.js';
 import { CATEGORIES } from '../db/schema.js';
-import { requireAuth } from '../middleware/requireAuth.js';
+import { demoUser } from '../middleware/demoUser.js';
 import { notify, shortName } from '../models/notificationModel.js';
 import { today } from '../utils/dates.js';
 import { HttpError } from '../utils/httpError.js';
@@ -19,8 +19,8 @@ import { validateActivity } from '../validation/activityValidation.js';
 
 const router = Router();
 
-// Every activity route needs a signed-in student (see middleware/requireAuth.js).
-router.use(requireAuth);
+// Every activity route acts as the demo user (see middleware/demoUser.js).
+router.use(demoUser);
 
 // Reads :id from the URL and makes sure the activity exists.
 function getActivityOr404(req) {
@@ -65,7 +65,7 @@ router.get('/:id', (req, res) => {
   res.json(getActivityOr404(req));
 });
 
-// POST /api/activities  -> create an activity hosted by the signed-in student
+// POST /api/activities  -> create an activity hosted by the demo user
 router.post('/', (req, res) => {
   const { values, errors } = validateActivity(req.body);
   if (Object.keys(errors).length > 0) {
@@ -123,7 +123,7 @@ router.delete('/:id', (req, res) => {
   res.json(findActivityById(activity.id));
 });
 
-// POST /api/activities/:id/join  -> the signed-in student joins
+// POST /api/activities/:id/join  -> demo user joins
 router.post('/:id/join', (req, res) => {
   const userId = req.user.id;
 
@@ -151,7 +151,7 @@ router.post('/:id/join', (req, res) => {
   res.status(201).json(joined);
 });
 
-// DELETE /api/activities/:id/join  -> the signed-in student leaves
+// DELETE /api/activities/:id/join  -> demo user leaves
 router.delete('/:id/join', (req, res) => {
   const activity = getActivityOr404(req);
 

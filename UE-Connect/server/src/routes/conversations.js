@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/requireAuth.js';
+import { demoUser } from '../middleware/demoUser.js';
 import { findActivityById } from '../models/activityModel.js';
 import {
   findDirectConversations,
@@ -15,7 +15,7 @@ import { HttpError } from '../utils/httpError.js';
 import { validateMessageText } from '../validation/userValidation.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(demoUser);
 
 function readId(value, label) {
   const id = Number(value);

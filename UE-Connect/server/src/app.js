@@ -7,7 +7,6 @@ import authRouter from './routes/auth.js';
 import connectionsRouter from './routes/connections.js';
 import conversationsRouter from './routes/conversations.js';
 import notificationsRouter from './routes/notifications.js';
-import eventsRouter from './routes/events.js';
 import { errorHandler, notFound } from './middleware/errorHandlers.js';
 
 const app = express();
@@ -36,7 +35,6 @@ app.use('/api/users', usersRouter);
 app.use('/api/connections', connectionsRouter);
 app.use('/api/conversations', conversationsRouter);
 app.use('/api/notifications', notificationsRouter);
-app.use('/api/events', eventsRouter);
 
 app.use('/api', notFound);
 app.use(errorHandler);
