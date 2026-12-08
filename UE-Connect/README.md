@@ -1,551 +1,353 @@
 # UE Connect
 
-## 1. Project Title
+UE Connect is a campus social app for University of Evansville students. It helps students find other students to do things with: study groups, pickup games, meals, workouts, and campus events. A student can post an activity, browse and join activities posted by others, see who is going, message the host or the group, and connect with students they meet.
 
-UE Connect
+It is a full-stack application: a **React** frontend, a RESTful **Node.js/Express** API, and a **SQLite** database.
 
-## 2. Project Description
+- **Live frontend (demo mode):** https://ez4b.github.io/CS499/
+  GitHub Pages can only host static files, so the live site runs with sample data in the browser (a yellow banner says so). The full version with the database runs locally; see [Setup](#setup-and-run-instructions).
+- **Earlier milestones:** the original Milestone 1 proposal and the Milestone 2–3 notes are in [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).
 
-UE Connect is a campus app for University of Evansville students that helps them find other students to do things with. A lot of times a student wants to study, get food, work out, play a sport, or go to a campus event, but nobody they know is free or interested at that time. It can also be hard to meet people outside of your own friend group, especially if you are new to campus or your schedule does not line up with your friends' schedules.
+## Screenshots
 
-With UE Connect, a student can post an activity, like a pickup basketball game at Carson Center or a study group at the library, and other students can find it and join. Users will be able to set up a profile with their interests, browse and search activities posted by other students, create their own activities, join or leave activities, see who is hosting and who else is going, and message other students about an activity. The goal is to make it easier to find someone to do something with and to meet new people at UE.
+| Sign in | Home | Explore | Activity details |
+| --- | --- | --- | --- |
+| ![Sign-in screen with email and password fields and sample accounts](docs/screenshots/sign-in.png) | ![Home screen with quick-access counts, Up next, and suggestions](docs/screenshots/home.png) | ![Explore screen with search, category chips, and activity cards](docs/screenshots/explore.png) | ![Basketball Night details with capacity bar, group chat, and who's going](docs/screenshots/activity-details.png) |
 
-## 3. Target Users
+| New activity (validation) | Group chat | Profile |
+| --- | --- | --- |
+| ![New activity form showing inline error messages](docs/screenshots/new-activity-validation.png) | ![Basketball Night group chat with messages from several students](docs/screenshots/group-chat.png) | ![Profile with interests, connect requests, and connections](docs/screenshots/profile.png) |
 
-The main users are University of Evansville students, especially undergraduates who live on or near campus. These are students who:
+![Manage activity on desktop: capacity, who joined and when, group chat, Edit and Cancel buttons](docs/screenshots/manage-activity-desktop.png)
 
-- Want a study partner or study group for a class or before an exam.
-- Want someone to eat with instead of going to the dining hall alone.
-- Want a workout partner or enough people for a pickup game.
-- Want to go to a campus event but do not want to go alone.
-- Want to meet people outside their current friend group, such as first-year students, transfer students, or students whose friends have different schedules.
+## Technologies Used
 
-What these students need is a simple way to see what other students are doing right now or soon, decide if they want to join, and talk to the people involved before showing up. Since the app is only for UE students, everyone using it goes to the same school and the activities are all on or around campus.
-
-## 4. Core Features
-
-1. **User profiles and interests:** Users can create a basic profile with their name, class year, and a short bio, and pick interests such as study, sports, food, fitness, and events. Users can edit their profile later.
-
-2. **Browse and search activities:** Users can view a list of upcoming activities posted by other students. They can search by keyword and filter by category, and open an activity to see its details.
-
-3. **Create and manage activities:** Users can create an activity by entering a title, category, date and time, location, description, and the number of people needed. The host can edit the activity or cancel it.
-
-4. **Join and leave activities:** Users can join an activity if there are open spots and leave it if their plans change. The activity page shows the host, the students who are attending, and how many spots are left. Users can see the activities they are hosting and the ones they have joined.
-
-5. **Messaging:** Users can message the host of an activity and send messages in a group chat for an activity they joined. This lets students ask questions or coordinate details before meeting up.
-
-## 5. Project Scope
-
-I think this project can be finished in about eight weeks because the main idea is simple: students post activities and other students join them. Most of the work is standard create, read, update, and delete operations on users, activities, and participants. Messaging adds some extra work, but I plan to keep it basic (sending and viewing messages, without live typing indicators or read receipts). I am not trying to build a full social network.
-
-**Essential functionality:**
-
-- User accounts (sign up and log in)
-- Creating and editing a profile with interests
-- Viewing, searching, and filtering activities
-- Creating, editing, and canceling activities
-- Joining and leaving activities, with a participant limit
-- Viewing the host and the list of attending students
-- A "My Activities" view for activities the user is hosting or has joined
-- Basic messaging with the host and with other participants
-
-**Optional / stretch features:**
-
-- Campus events tab with UE events listed alongside student activities
-- Interactive campus map showing where activities are happening
-- Notification settings and alerts for reminders, activity changes, and new messages
-- More detailed privacy settings (hiding interests or joined activities, turning off direct messages)
-- Profile photos
-- Signing in with the actual UE university account instead of a regular account
-- Live (real-time) chat updates
-- Showing past activities
-
-I will only work on these after the essential features are working.
-
-**Expected challenges:**
-
-- **User accounts and authentication:** Making sure users log in securely and that each request is tied to the right user.
-- **Authorization:** Only the host should be able to edit or cancel an activity, and only participants should be able to see an activity's group chat.
-- **Participation state:** Keeping the participant count correct, making sure an activity cannot go over its limit, and handling cases like a user leaving or an activity being canceled.
-- **Messaging:** Deciding how to organize direct messages versus activity group chats, and how often to check for new messages.
-- **Database relationships:** Users, activities, participants, and messages are all connected, so the relationships need to be set up carefully.
-- **Validation:** Checking inputs like dates in the past, empty fields, and invalid participant limits on both the frontend and backend.
-
-## 6. Initial UI Sketch
-
-The sketches below show the overall layout and main screens of the app. They are not a final design, and some details will probably change once I start building the interface. The sketches also cover some ideas that I am treating as stretch goals (the campus events tab, campus map, privacy settings, and notification settings), so not everything shown is part of the essential features listed above.
-
-The app uses a bottom navigation bar with five tabs: **Home**, **Explore**, **+** (create activity), **Messages**, and **Profile**.
-
-### Page 1: Core activity flow
-
-![UE Connect UI sketch, page 1: Welcome, Set Up Profile, Home, Activity Details, Create Activity](docs/ui-sketch-page1-core-flow.png)
-
-- **Welcome:** Sign-in screen. The app is limited to UE students.
-- **Set Up Profile:** First-time setup where the user enters their name and class year and picks interests.
-- **Home:** Search bar, filter buttons, and a list of activity cards. Tapping a card opens the activity details.
-- **Activity Details:** Shows the title, time, location, open spots, host, attending students, and description, with buttons to join the activity or message the host.
-- **Create Activity:** Form with title, category, date and time, location, number of people needed, and description.
-
-### Page 2: Explore, messages, and profile
-
-![UE Connect UI sketch, page 2: Explore (Activities, Events, Map), Messages, Profile](docs/ui-sketch-page2-explore-messages-profile.png)
-
-- **Explore (Activities tab):** Search and browse all activities.
-- **Explore (Events and Map tabs):** Campus events list and campus map. *(Stretch goals)*
-- **Messages:** List of activity group chats and direct messages, plus a button to start a new message.
-- **Profile:** Shows the user's name, class year, and interests, with links to My Activities (hosting, joined, past), Edit Profile, Privacy & Settings, and Notifications.
-
-### Page 3: Profile and settings
-
-![UE Connect UI sketch, page 3: Edit Profile, Privacy Settings, Notification Settings](docs/ui-sketch-page3-profile-settings.png)
-
-- **Edit Profile:** Change display name, class year, bio, and interests.
-- **Privacy Settings:** Toggles for profile visibility and messaging. *(Mostly stretch goal; the basic version may only include showing or hiding the profile in search.)*
-- **Notification Settings:** Toggles for activity and message alerts. *(Stretch goal)*
-
-## 7. Initial Data Requirements
-
-The application will need to store the following information:
-
-- **Users:** name, UE email, login information, class year, and a short bio.
-- **Interests:** the list of interests users can choose from (study, sports, food, fitness, events, etc.).
-- **User interests:** which interests each user has selected.
-- **Activity categories:** categories used to group and filter activities, such as study, sports, food, and fitness.
-- **Activities:** title, category, date and time, location, description, participant limit, host, status (active or canceled), and when it was created.
-- **Activity participants:** which users have joined which activities and when they joined.
-- **Messages:** sender, message text, and time sent, along with either the recipient (for direct messages) or the activity (for group chats).
-
-Optional features may later need:
-
-- **Campus events:** event name, date and time, location, and description.
-- **Notifications:** the user, notification type, message, and whether it has been read.
-- **User settings:** privacy and notification preferences.
-
-## Milestone 2: React UI Prototype
-
-An interactive front-end prototype of UE Connect built with React and Vite. It follows the wireframes above and uses mock data and React state. There is no backend, database, or real login yet, so changes reset when the page is reloaded.
-
-### Live Prototype URL
-
-**https://ez4b.github.io/CS499/**
-
-### Setup & Run Instructions
-
-Requirements: Node.js 20.19+ or 22.12+ (required by Vite 8) and npm.
-
-```bash
-git clone https://github.com/ez4b/CS499.git
-cd CS499/UE-Connect/client
-npm install
-npm run dev
-```
-
-Then open the local URL Vite prints (http://localhost:5173/CS499/).
-
-> **Update (Milestone 3):** `npm run dev` now loads activities from the Express API, so start the server first ([see Milestone 3](#milestone-3-express-api--sqlite-integration)). To run the frontend alone with mock data, use `npm run dev:demo`.
-
-Other commands (run inside `UE-Connect/client`):
-
-| Command | What it does |
+| Part | Technology |
 | --- | --- |
-| `npm run build` | Builds the production version into `dist/` |
-| `npm run preview` | Serves the production build locally |
-| `npm run lint` | Checks the code with oxlint |
-| `npm run deploy` | Builds the app and publishes `dist/` to the `gh-pages` branch |
+| Frontend | React 19, Vite 8, plain CSS (mobile-first, based on our CS 350 Figma prototype) |
+| Backend | Node.js 22, Express 5, cors, dotenv |
+| Database | SQLite through Node's built-in `node:sqlite` module (no separate database server to install) |
+| Security | bcryptjs (password hashing), random session tokens stored as SHA-256 hashes |
+| Testing | Node's built-in test runner (`node:test`), oxlint for the frontend |
+| Deployment | GitHub Pages (frontend) with the `gh-pages` package |
 
-### What the prototype can do
+**About the database:** the course examples use PostgreSQL. Milestone 3 allowed another DBMS, and I chose SQLite because it needs no server or password setup, so anyone can run the project by cloning it. All queries use parameterized `?` placeholders, foreign keys are enforced, and the schema and seed data are in code (`server/src/db/`).
 
-- **Home:** search the feed and filter by All / Activities / Events. Click a card to see its details.
-- **Activity Details:** join or leave an activity. The count updates (for example 3/8 → 4/8) and you appear in the attendee list. Full activities can't be joined, and you can't join the same one twice. **Message Host** opens a direct chat.
-- **Create:** a form with validation (required fields, no past dates, a group size from 2 to 50). New activities show up on Home, in Explore, and under My Activities → Hosting.
-- **Explore:** Activities tab with search and category filters, Events tab with sample campus events, and a Map tab. Clicking a campus location on the map lists what is happening there.
-- **My Activities:** Hosting, Joined, and Past tabs. Hosts can view participants, edit an activity, or cancel it. Canceled activities move to Past.
-- **Messages:** open a conversation, send a message, or start a new direct message.
-- **Profile:** Edit Profile (name, class year, bio, interests), Privacy Settings, and Notification Settings, all with working toggles.
+## Features
 
-### Component Overview
+| Area | What a student can do |
+| --- | --- |
+| **Account** | Create an account with a UE email (`@evansville.edu`) and password, sign in, and sign out. Passwords are hashed with bcrypt. |
+| **Home** | See counts of what they're hosting and joined, their connections, and unread notifications. Also **Up next**, suggestions that match their interests ("Because you like Basketball") with one-tap Join, what's happening this week, campus events, and people they may know. |
+| **Explore** | Search and filter activities by category, see campus events, use a simple campus map, and search for students by name, major, or interest. |
+| **Activities (full CRUD)** | **Create** an activity (title, category, date and time, location, available spots, description). **Read** the list and details (host, participants, spots left). **Update** it with Edit. **Delete** it with Cancel, which marks it canceled so people who joined can still see what happened. Join and leave, with a participant limit and an Undo. My activities has Hosting, Joined, and Past tabs. |
+| **Messages** | Direct messages and a group chat for each activity (only the host and participants can see it). |
+| **Connections** | Send a connect request, cancel it, accept or decline incoming requests, and remove a connection. |
+| **Notifications** | Someone joined or left your activity, the host changed or canceled an activity you joined, new messages, and connect requests. Unread items are highlighted, with **Mark all as read** and **Clear all**. |
+| **Profile and settings** | Edit name, class year, major, bio, and interests. Privacy settings: show in search, show interests, show joined activities, allow direct messages. Notification preferences. The server enforces these settings. |
+| **Campus events** | Browse upcoming sample events and mark yourself **Interested**. |
 
-```
-client/src/
-├── App.jsx              Shared state, navigation, and which view to show
-├── main.jsx             Entry point
-├── styles.css           All styles (purple/white theme, responsive layout)
-├── data/mockData.js     Structured mock data (see below)
-├── hooks/
-│   ├── useActivities.js     Activity state + join, leave, create, edit, cancel
-│   └── useConversations.js  Conversation state + send message, start a direct message
-├── utils/helpers.js     Date/time formatting, search matching, spot counts
-├── components/          Reusable pieces
-│   ├── Navbar.jsx           Top bar on desktop, bottom tab bar on phones
-│   ├── ActivityCard.jsx     Activity summary card (used on Home, Explore, Map, My Activities)
-│   ├── EventCard.jsx        Campus event card
-│   ├── EventDetails.jsx     Event dialog contents with an "Interested" button
-│   ├── ActivityForm.jsx     Create/Edit form with validation
-│   ├── FormField.jsx        Label + input + error/hint wrapper
-│   ├── SearchBar.jsx        Search input with a clear button
-│   ├── FilterChips.jsx      Pill buttons (single select or multi-select)
-│   ├── Tabs.jsx             Segmented tabs (Explore, My Activities)
-│   ├── CampusMap.jsx        Simple CSS campus map with clickable pins
-│   ├── ConversationList.jsx / ChatWindow.jsx   Messages UI
-│   ├── Toggle.jsx / SettingsList.jsx           Switches and grouped settings
-│   ├── Avatar.jsx, PageHeader.jsx, MenuLink.jsx, EmptyState.jsx
-│   └── Modal.jsx, Toast.jsx                    Dialogs and confirmation messages
-└── views/               One file per screen
-    ├── Home.jsx, Explore.jsx, ActivityDetails.jsx
-    ├── CreateActivity.jsx, EditActivity.jsx, MyActivities.jsx
-    ├── Messages.jsx, Profile.jsx, EditProfile.jsx
-    └── PrivacySettings.jsx, NotificationSettings.jsx
-```
+Every screen handles loading, errors (with **Try Again**), empty lists, and success messages. Forms are validated in the browser **and** on the server.
 
-`App.jsx` keeps the state that several screens share (activities, conversations, profile, and settings) and passes data and handler functions down as props. Navigation uses React state: the five main tabs plus a small history list for the **Back** buttons. React Router isn't needed at this stage.
-
-### Mock Data Structure
-
-All mock data is in `src/data/mockData.js` and follows the data requirements from Milestone 1:
-
-- **users:** `{ id, name, email, classYear, bio, interests[] }`. `CURRENT_USER_ID` marks the logged-in student.
-- **interestOptions / activityCategories / classYears:** lists used by the forms and filters.
-- **activities:** `{ id, title, category, date, time, location, description, hostId, participantIds[], maxParticipants, status }`. Participants are stored as user ids, and the host counts toward the limit. `status` is `active` or `canceled`.
-- **campusEvents:** `{ id, title, date, time, location, organizer, description }`. These are sample events for the prototype, not real UE events.
-- **campusLocations:** `{ id, name, x, y }`, where x and y are positions on the simplified map.
-- **conversations:** `{ id, type: 'group' | 'direct', name, activityId?, memberIds[], messages: [{ id, senderId, text, time }] }`
-- **privacyOptions / notificationOptions:** the settings shown on each settings page, with their default values.
-
-Mock dates are set relative to today, so the sample activities always appear upcoming. Lists are rendered with `.map()` and `.filter()` using each item's `id` as the React `key`.
-
-## Milestone 3: Express API & SQLite Integration
-
-In Milestone 3 the activity features now use real stored data. The React app calls an Express REST API with `fetch`, and the API saves everything in a SQLite database. Browsing, creating, editing, canceling, joining, and leaving activities all read from and write to the database. Changes persist after a page reload and after a server restart.
-
-The assignment allows a database other than PostgreSQL. I chose **SQLite** through Node's built-in `node:sqlite` module, so no database server, password, or extra native package needs to be installed.
-
-### Architecture
+## Project Structure
 
 ```
-React (Vite, client/)  --fetch-->  Express API (server/)  --SQL-->  SQLite file (server/data/ue-connect.db)
-  useActivities hook                  routes/activities.js            users
-  api/activitiesApi.js                models/activityModel.js         activities
-                                      validation/                     activity_participants
+UE-Connect/
+├── client/                 React app (Vite)
+│   └── src/
+│       ├── App.jsx         Shows the sign-in screen or the app
+│       ├── MainApp.jsx     Navigation and shared state for the signed-in app
+│       ├── api/            fetch wrapper (client.js) and one file per API area
+│       ├── hooks/          Custom hooks that load and save data (useActivities, useAuth, ...)
+│       ├── components/     Reusable pieces (ActivityCard, ActivityForm, PersonRow, ...)
+│       ├── views/          One file per screen (Home, Explore, ActivityDetails, ...)
+│       ├── data/           Sample data for demo mode, and fixed lists (categories, locations)
+│       └── utils/          Date formatting and other helpers
+├── server/                 Express API
+│   ├── src/
+│   │   ├── index.js        Starts the server and prepares the database
+│   │   ├── app.js          Express setup: CORS, JSON body parsing, routes, error handlers
+│   │   ├── routes/         HTTP handlers (activities, auth, users, connections, conversations, notifications, events)
+│   │   ├── models/         All SQL queries (parameterized)
+│   │   ├── validation/     Server-side input checks
+│   │   ├── middleware/     requireAuth (sign-in check) and error handlers
+│   │   └── db/             Connection, schema (tables), seed data, settings defaults
+│   ├── scripts/init-db.js  npm run db:init / db:reset
+│   └── tests/              Automated API tests
+└── docs/                   Screenshots, UI sketches, project history
 ```
 
-- **client/src/api/client.js** wraps `fetch`. It adds the demo-user header, times out after 8 seconds, retries a failed GET once, and turns error responses into readable messages.
-- **client/src/hooks/useActivities.js** loads activities when the app starts, then calls the API for each action and updates React state with the server's response.
-- **server/src/routes** handles HTTP. **server/src/models** holds all SQL (parameterized `?` queries only). **server/src/validation** checks request bodies. **server/src/middleware** has the demo user and the JSON error handlers.
+## Setup and Run Instructions
 
-### Live Prototype URL
+### Prerequisites
 
-**https://ez4b.github.io/CS499/**
+- **Node.js 22.13 or newer** (needed for the built-in `node:sqlite` module). Check with `node -v`.
+- **npm** (comes with Node.js) and **Git**.
+- Nothing else: SQLite is built into Node, so there is no database server to install.
 
-GitHub Pages can only host static files. It can't run Node, Express, or SQLite, and I don't have a hosted backend for this class. The live site therefore runs in **demo mode**: a yellow banner says so, activities come from mock data, and changes reset when the page reloads. The database-backed version runs locally using the steps below.
-
-### Setup & Run Instructions
-
-Requirements: **Node.js 22.13 or newer** (needed for the built-in `node:sqlite` module) and npm.
+### 1. Get the code and install dependencies
 
 ```bash
 git clone https://github.com/ez4b/CS499.git
 cd CS499/UE-Connect
-```
 
-**1. Backend (terminal 1)**
-
-```bash
 cd server
 npm install
-cp .env.example .env      # Windows (cmd): copy .env.example .env
-npm run db:init           # creates the tables and loads sample data
-npm run dev               # API at http://localhost:5000/api
+cd ../client
+npm install
 ```
 
-`npm run db:init` is optional, because the server also creates and seeds the database the first time it starts. Existing data is never overwritten on startup.
-
-**2. Frontend (terminal 2)**
+### 2. Set the environment variables
 
 ```bash
-cd client
-npm install
-npm run dev               # http://localhost:5173/CS499/
+cd ../server
+cp .env.example .env        # Windows Command Prompt: copy .env.example .env
 ```
 
-Sign in with a demo account (for example `bn000@evansville.edu`, or tap a name on the sign-in screen). `client/.env.development` already points the app to `http://localhost:5000/api`. If the server isn't running, the app shows an error with a **Try Again** button. To run the frontend alone with mock data, use `npm run dev:demo`.
-
-### Database commands (run in `server/`)
-
-| Command | What it does |
-| --- | --- |
-| `npm run db:init` | Creates any missing tables and adds sample data if the database is empty |
-| `npm run db:reset` | Drops all tables and recreates them with fresh sample data |
-| `npm test` | Runs the API tests against a temporary database (your data isn't touched) |
-
-The database file (`server/data/ue-connect.db`) is created at runtime and is ignored by git. Only the scripts that build it are committed. Sample dates are relative to the day you seed, so run `npm run db:reset` to get upcoming activities again later.
-
-### Environment variables
-
-**server/.env** (copy from `server/.env.example`)
-
-| Variable | Default | Purpose |
+| Variable (`server/.env`) | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `5000` | Port the API listens on |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | Origin(s) allowed by CORS (comma-separated) |
-| `DB_FILE` | `data/ue-connect.db` | SQLite file path, relative to `server/` |
-| `DEMO_USER_ID` | `1` | Student the API acts as when no header is sent |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | Website allowed to call the API (CORS). Local Vite ports are always allowed in development. |
+| `DB_FILE` | `data/ue-connect.db` | Where the SQLite file is created |
 
-**client** (`client/.env.development`, or override in `client/.env.local`)
+The frontend reads `VITE_API_URL` from `client/.env.development`, which is already set to `http://localhost:5000/api`. There are no secret keys: `.env` is in `.gitignore` and only `.env.example` is committed.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:5000/api` in dev; empty in production | API base URL. If it's empty, the app uses demo mode with mock data |
-| `VITE_DEMO_USER_ID` | `1` | No longer used. The signed-in student's id is sent instead (see Final Application) |
-
-**Demo user:** at Milestone 3 there was no login, and every request acted as student #1 (Bakhrom N.), identified by the `X-Demo-User-Id` header. The final version adds demo sign-in, which sets this header to the signed-in student. **This is not authentication.** Anyone could change the header, so it only stands in for a signed-in student until real UE sign-in is added.
-
-### API Endpoints
-
-Base URL: `http://localhost:5000/api`. All bodies are JSON. Errors look like `{ "error": "message", "details": { "field": "message" } }`, where `details` is only included for validation errors.
-
-| Method | Endpoint | Purpose | Success | Common errors |
-| --- | --- | --- | --- | --- |
-| GET | `/health` | API and database status | 200 | 503 if the DB is unavailable |
-| GET | `/activities` | List activities with host and participants. Optional `?status=active` or `canceled`, `?category=Sports`, `?search=gym` | 200 | 400 bad filter |
-| GET | `/activities/:id` | One activity with its participants | 200 | 400 bad id, 404 |
-| POST | `/activities` | Create an activity hosted by the demo user | 201 + `Location` header | 400 validation |
-| PATCH | `/activities/:id` | Host edits any of the fields | 200 | 400, 403 not the host, 404, 409 canceled or limit below people going |
-| DELETE | `/activities/:id` | Host cancels the activity (soft delete: `status = 'canceled'`) | 200 | 403, 404, 409 already canceled |
-| POST | `/activities/:id/join` | Demo user joins | 201 | 404, 409 full, already joined, host, canceled, or past |
-| DELETE | `/activities/:id/join` | Demo user leaves | 200 | 404 not joined |
-| GET | `/users` | List students (public fields) | 200 | |
-| GET | `/users/me` | The current demo user | 200 | 401 unknown demo user |
-
-Example request body for POST (PATCH accepts any subset of these fields):
-
-```json
-{
-  "title": "Study Group",
-  "category": "Study",
-  "date": "2026-12-05",
-  "time": "19:00",
-  "location": "Library",
-  "description": "Reviewing for the Calculus II final.",
-  "maxParticipants": 6
-}
-```
-
-The validation rules match the React form:
-- `title` is 1–60 characters, `location` is 1–100, and `description` is 1–300.
-- `category` must be one of Study, Sports, Food, Fitness, Gaming, or Social.
-- `date` must be a real date (YYYY-MM-DD) that isn't in the past, and `time` must be HH:MM.
-- `maxParticipants` is a whole number from 2 to 50, including the host.
-
-**Why DELETE cancels instead of removing the row:** students who joined should still see that the activity was canceled, under My Activities → Past. Deleting the row would make it disappear without explanation.
-
-**Participant limit:** the join route checks for open spots and inserts the participant inside a single `BEGIN IMMEDIATE` transaction, so two requests can't both take the last spot.
-
-### Database Tables
-
-Defined in `server/src/db/schema.js`. Foreign keys are enforced with `PRAGMA foreign_keys = ON`.
-
-**users**: students
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | INTEGER | Primary key |
-| name | TEXT | Required |
-| email | TEXT | Required, unique |
-| class_year | TEXT | First-year, Sophomore, Junior, Senior, or Graduate (CHECK) |
-| major | TEXT | e.g. "Computer Science" (shown as "Senior · Computer Science") |
-| bio | TEXT | Defaults to `''` |
-| created_at | TEXT | Defaults to the current time |
-
-**activities**: activities posted by students
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | INTEGER | Primary key |
-| title, category, location, description | TEXT | Required, with length/category CHECK constraints |
-| date, time | TEXT | `YYYY-MM-DD` and `HH:MM` |
-| max_participants | INTEGER | 2–50 (CHECK), includes the host |
-| host_id | INTEGER | Foreign key → `users.id` |
-| status | TEXT | `active` or `canceled` (CHECK) |
-| created_at, updated_at | TEXT | Timestamps |
-
-**activity_participants**: who joined what (join table for a many-to-many relationship)
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| activity_id | INTEGER | Foreign key → `activities.id` (ON DELETE CASCADE) |
-| user_id | INTEGER | Foreign key → `users.id` (ON DELETE CASCADE) |
-| joined_at | TEXT | When the student joined |
-
-The primary key is `(activity_id, user_id)`, so the same student can't join an activity twice. The host isn't stored in this table; "people going" is the participant count plus 1. There are also indexes on `activities(date, time)`, `activities(host_id)`, and `activity_participants(user_id)`.
-
-### How the tables support the features
-
-| Feature in the app | API call | Tables used |
-| --- | --- | --- |
-| Home, Explore, and the Map show upcoming activities | `GET /activities` | activities + users (host) + activity_participants |
-| Activity Details (refreshed each time it opens) | `GET /activities/:id` | same |
-| Create Activity form | `POST /activities` | insert into activities |
-| Edit Activity (My Activities → Edit) | `PATCH /activities/:id` | update activities |
-| Cancel Activity | `DELETE /activities/:id` | update activities.status |
-| Join / Leave buttons and the "4/8 going" count | `POST` / `DELETE /activities/:id/join` | insert into / delete from activity_participants |
-| My Activities (Hosting, Joined, Past) | `GET /activities` | `host_id`, participant rows, `status`, and `date` |
-
-### User feedback in the React app
-
-- **Loading:** a spinner appears while activities load, and buttons say "Joining…", "Leaving…", "Canceling…", or "Saving…" and are disabled while a request runs, which prevents double submits.
-- **Success:** a toast message after join, leave, create, edit, and cancel. The Create page also shows a confirmation box with a **View Activity** link.
-- **Errors:**
-  - If the API can't be reached, the app shows an error panel with **Try Again**.
-  - Errors from the server, such as "This activity is full.", appear as red toasts.
-  - Server validation errors show up under the matching form fields, and the form keeps what the user typed.
-  - After a 409 conflict, the app reloads that activity so the screen matches the database.
-- **Invalid forms** are blocked in the browser first, and the server checks the same rules again.
-
-### Testing
-
-**Automated API tests** (`server/tests/activities.test.js`, built-in `node:test`):
+### 3. Create and seed the database
 
 ```bash
-cd server
+npm run db:init       # in server/: creates the tables and loads the sample data
+```
+
+This creates `server/data/ue-connect.db` with 9 sample students, 10 activities, messages, connections, notifications, and 3 campus events. The server also does this automatically the first time it starts.
+
+`npm run db:reset` deletes everything and reloads fresh sample data. Sample dates are relative to the day you seed, so run it again if the sample activities have moved into the past.
+
+### 4. Start the backend and the frontend (two terminals)
+
+```bash
+# Terminal 1 – API + database
+cd UE-Connect/server
+npm run dev           # http://localhost:5000/api
+```
+
+```bash
+# Terminal 2 – React app
+cd UE-Connect/client
+npm run dev           # open http://localhost:5173/CS499/
+```
+
+### 5. Sign in
+
+Tap one of the sample students on the sign-in screen, or type their email with the password **`ueconnect123`** (for example `bn000@evansville.edu` for Bakhrom N. or `rs001@evansville.edu` for Roman S.). You can also create your own account. To try features between two students, sign in as a different student in a private window.
+
+**Check it's using the database:** there is no yellow "Demo mode" banner, and http://localhost:5000/api/health shows `{"api":"ok","database":"ok", ...}`.
+
+**Troubleshooting:** "Could not reach the UE Connect API" means the server in Terminal 1 isn't running. "Port 5000 already in use" means an old server is still running; close it first.
+
+## API Documentation
+
+Base URL: `http://localhost:5000/api`. Requests and responses are JSON. Except `/health`, `/auth/login`, and `/auth/register`, every route needs the header `Authorization: Bearer <token>`, using the token returned by sign-in.
+
+Errors always look like this, and never include stack traces or internal details:
+
+```json
+{ "error": "Please fix the highlighted fields.", "details": { "title": "Title is required." } }
+```
+
+`details` is only included for validation errors. Status codes: **200** OK, **201** created, **204** no content, **400** invalid input, **401** not signed in or wrong password, **403** not allowed (for example, editing someone else's activity), **404** not found, **409** conflict (for example, the activity is full or you already joined), **500** unexpected server error.
+
+### Auth
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register` | Create an account (password hashed with bcrypt) and sign in |
+| POST | `/auth/login` | Sign in with UE email and password |
+| POST | `/auth/logout` | End this session |
+
+```http
+POST /api/auth/login
+{ "email": "bn000@evansville.edu", "password": "ueconnect123" }
+
+200 OK
+{ "token": "9f2c…(64 hex characters)",
+  "user": { "id": 1, "name": "Bakhrom N.", "email": "bn000@evansville.edu", "classYear": "Senior",
+            "major": "Computer Science", "bio": "…", "interests": ["Basketball", "Coding", "Soccer"] },
+  "settings": { "showInDiscovery": true, "showInterests": true, "...": "..." } }
+
+401 Unauthorized   { "error": "Incorrect email or password." }
+```
+
+### Activities (main data type, full CRUD)
+
+| Method | Path | Purpose | Success |
+| --- | --- | --- | --- |
+| GET | `/activities` | List activities with host and participants. Optional `?status=active`, `?category=Sports`, `?search=gym` | 200 |
+| GET | `/activities/:id` | One activity | 200 |
+| POST | `/activities` | Create (you become the host) | 201 |
+| PATCH | `/activities/:id` | Edit some or all fields (host only) | 200 |
+| DELETE | `/activities/:id` | Cancel (host only). Sets `status = 'canceled'` and notifies participants | 200 |
+| POST | `/activities/:id/join` | Join | 201 |
+| DELETE | `/activities/:id/join` | Leave | 200 |
+
+```http
+POST /api/activities
+Authorization: Bearer <token>
+{ "title": "Ping Pong at Hale Hall", "category": "Sports", "date": "2026-12-10", "time": "19:00",
+  "location": "Hale Hall", "description": "Casual games, paddles provided.", "maxParticipants": 4 }
+
+201 Created   (Location: /api/activities/11)
+{ "id": 11, "title": "Ping Pong at Hale Hall", "category": "Sports", "date": "2026-12-10", "time": "19:00",
+  "location": "Hale Hall", "description": "Casual games, paddles provided.", "maxParticipants": 4,
+  "status": "active", "host": { "id": 1, "name": "Bakhrom N.", "classYear": "Senior", "major": "Computer Science" },
+  "participants": [], "going": 1, "spotsLeft": 3 }
+
+400 Bad Request
+{ "error": "Please fix the highlighted fields.", "details": { "date": "Date cannot be in the past." } }
+```
+
+```http
+PATCH /api/activities/11    { "time": "19:30", "maxParticipants": 6 }     -> 200 with the updated activity
+DELETE /api/activities/11                                                 -> 200 with "status": "canceled"
+POST /api/activities/1/join                                               -> 201, or 409 { "error": "This activity is full." }
+```
+
+Server-side rules: the title is 1–60 characters, the category comes from a fixed list, the date is real and not in the past, and the time is in HH:MM format. The group size is 2–50, including the host, and can't be lowered below the number already going. The host can't join their own activity, a student can't join twice, and nobody can join a canceled or past activity. Joining runs in a transaction, so the limit can never be exceeded.
+
+### Other endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | API and database status |
+| GET | `/users` | Student directory (follows each student's privacy settings) |
+| GET / PATCH | `/users/me` | Your account; update name, class year, major, bio, interests |
+| GET / PATCH | `/users/me/settings` | Privacy and notification settings, e.g. `{ "showInterests": false }` |
+| GET | `/users/:id` | Another student's public profile and your connection status with them |
+| GET | `/connections` | Your connections and requests (`connected`, `pending`, `incoming`) |
+| POST | `/connections` | Send a request `{ "userId": 2 }` → 201 |
+| POST | `/connections/:userId/accept` | Accept an incoming request |
+| DELETE | `/connections/:userId` | Cancel, decline, or remove |
+| GET | `/conversations` | Your group chats and direct conversations, with the last message |
+| GET / POST | `/conversations/direct/:userId` | Direct message history, or send `{ "text": "Hi!" }` → 201 (403 if they turned off direct messages) |
+| GET / POST | `/conversations/activity/:activityId` | Group chat history, or send (403 unless you're the host or a participant) |
+| GET | `/notifications` | `{ "notifications": [...], "unreadCount": 2 }` |
+| PATCH | `/notifications/:id` | Mark read or unread `{ "read": true }` |
+| POST | `/notifications/read-all` | Mark all as read |
+| DELETE | `/notifications` | Clear all |
+| GET | `/events` | Upcoming campus events, with `interestedCount` and whether you're interested |
+| POST / DELETE | `/events/:id/interest` | Mark or unmark yourself as interested |
+
+## Database Overview
+
+The schema is in `server/src/db/schema.js` and the sample data is in `server/src/db/seed.js`. `npm run db:reset` recreates the whole database from them. Foreign keys are enforced with `PRAGMA foreign_keys = ON`.
+
+```mermaid
+erDiagram
+    users ||--o{ activities : hosts
+    users ||--o{ activity_participants : joins
+    activities ||--o{ activity_participants : has
+    users ||--o{ user_interests : picks
+    users ||--o{ user_settings : sets
+    users ||--o{ sessions : "signs in"
+    users ||--o{ connections : "requests / receives"
+    users ||--o{ messages : sends
+    activities ||--o{ messages : "group chat"
+    users ||--o{ notifications : receives
+    activities ||--o{ notifications : about
+    campus_events ||--o{ event_interests : has
+    users ||--o{ event_interests : marks
+```
+
+| Table | Key columns | Relationships and rules |
+| --- | --- | --- |
+| **users** | `id` (PK), `name`, `email` (UNIQUE), `class_year`, `major`, `bio`, `password_hash` | `class_year` must be one of 5 values. Only the bcrypt hash of the password is stored. |
+| **activities** | `id` (PK), `title`, `category`, `date`, `time`, `location`, `description`, `max_participants`, `status`, `host_id` | `host_id` → users. CHECK constraints on lengths, category, size (2–50), and status (`active` / `canceled`). |
+| **activity_participants** | PK (`activity_id`, `user_id`), `joined_at` | Join table between users and activities. The composite key stops anyone joining twice. |
+| **user_interests** | PK (`user_id`, `interest`) | → users. The interest must come from a fixed list. |
+| **user_settings** | PK (`user_id`, `setting_key`), `enabled` | → users. Only settings that differ from the defaults are stored. |
+| **sessions** | `token_hash` (PK), `user_id`, `expires_at` | → users. Only a SHA-256 hash of each token is stored. Sessions last 7 days. |
+| **connections** | `id` (PK), `requester_id`, `addressee_id`, `status` (`pending` / `accepted`) | Both → users. UNIQUE (requester, addressee), and a student can't request themselves. |
+| **messages** | `id` (PK), `sender_id`, `recipient_id` **or** `activity_id`, `body`, `created_at` | A CHECK makes a message either a direct message or a group-chat message, never both. |
+| **notifications** | `id` (PK), `user_id`, `type`, `message`, `actor_id`, `activity_id`, `is_read` | → users and activities. The server creates them, unless the student turned that type off. |
+| **campus_events** | `id` (PK), `title`, `date`, `time`, `location`, `organizer`, `description` | Sample events. |
+| **event_interests** | PK (`event_id`, `user_id`) | Join table between users and events for "Interested". |
+
+## Security
+
+- **SQL injection:** every query uses `?` placeholders (`server/src/models/`). User input is never pasted into SQL.
+- **Server-side validation** for every route that accepts input (`server/src/validation/`), on top of the checks in the React forms.
+- **Passwords** are hashed with bcrypt (cost 10) and never stored, logged, or returned. A wrong password and an unknown email get the same error message.
+- **Sessions:** a random 32-byte token per sign-in. Only its SHA-256 hash is stored, and it expires after 7 days. Logging out deletes the session.
+- **Authorization:** only the host can edit or cancel an activity, only members can read a group chat, and privacy settings decide what other students can see.
+- **Secrets:** `.env` is ignored by Git, and only `.env.example` is committed. There are no API keys.
+- **CORS:** only `CLIENT_ORIGIN` and local development ports may call the API.
+- **Errors:** unexpected errors are logged on the server, and the client only gets a generic message.
+
+## Accessibility
+
+- Semantic HTML: `header`, `nav`, `main`, `section`, `article`, headings in order, and real `button`s for actions.
+- Every form input has a `<label>` (or `aria-label` for the search and message boxes). Error messages appear next to the field.
+- Visible keyboard focus (`:focus-visible`), toggles are real checkboxes, dialogs close with Escape, and decorative icons are hidden from screen readers.
+- There are no content images; avatars use initials. README screenshots have alt text.
+- I checked the main screens on phone and desktop sizes with **axe-core**. It found 0 violations after I added a `main` landmark to the sign-in page and a heading to Explore.
+
+## Testing
+
+### Automated tests
+
+```bash
+cd UE-Connect/server
 npm test
 ```
 
-These 19 tests cover:
-- health and listing, the filters, and getting one activity (404 and 400 cases)
-- create, including validation errors and malformed JSON
-- editing (PATCH), including the host-only rule
-- join and leave, including duplicate joins, the host joining their own activity, and the participant limit
-- lowering the limit below the number of people going
-- cancel as a soft delete, and that canceled activities can't be joined or edited
-- foreign-key enforcement
+There are **37 API tests** in `server/tests/`, using Node's built-in test runner. Each test file starts the real Express app on a temporary SQLite database (see `tests/testServer.js`), signs in as sample students with the real login route, and sends real HTTP requests. Your own `data/ue-connect.db` is never touched, and the temporary database is deleted afterwards.
 
-They run against a temporary database file that is deleted afterwards.
+- `activities.test.js` (19): listing and filters, getting one activity (400 and 404 cases), create with validation errors and malformed JSON, edit (host only), join and leave, duplicate joins, the participant limit, cancel as a soft delete, and foreign keys.
+- `social.test.js` (18): login and wrong passwords, routes that need a token, bcrypt hashing on register, logout, campus events, profiles and privacy, connections between two students, direct and group messages with permissions, and notifications (including preferences and read/unread).
 
-**Frontend checks:**
+The frontend is checked with `cd client && npm run lint && npm run build`.
 
-```bash
-cd client
-npm run lint      # oxlint
-npm run build     # production build
-```
+### Manual test plan
 
-**Manual end-to-end check:** start both servers, then:
-1. Join "Basketball Night": the count goes from 3 of 6 to 4 of 6.
-2. Create an activity, edit it, and cancel it from My Activities.
-3. Reload the page and confirm the changes are still there.
-4. Stop and restart the server and confirm again.
-5. Stop the server and confirm the app shows the error panel with **Try Again**.
+Run locally with `npm run db:reset` first. Last run: December 7, 2026, with both servers running.
 
-### Deployment
+| # | Workflow | Steps | Expected result | Result |
+| --- | --- | --- | --- | --- |
+| 1 | Sign in | Enter `bn000@evansville.edu` with a wrong password, then `ueconnect123` | Wrong password shows "Incorrect email or password."; the right one opens Home | Pass |
+| 2 | Create account | Create an account, leave fields empty, then fill them in with a password of 8+ characters | Inline errors, then signed in to the new account | Pass |
+| 3 | Read from DB | Open Home and Explore | Activities, events, and people load; no demo banner | Pass |
+| 4 | Create activity | Create → fill the form → Post activity | "Activity posted" screen; the activity appears on Home and Explore | Pass |
+| 5 | Persistence | After step 4, refresh the page and restart the server | The activity is still there | Pass |
+| 6 | Validation | Create → press Post with an empty form | Red messages under title, category, location, and description; nothing saved | Pass |
+| 7 | Update activity | Manage activity → Edit → change the time → Save changes | "Activity updated"; new details shown after a refresh | Pass |
+| 8 | Delete (cancel) | Manage activity → Cancel activity → confirm | Marked canceled and moved to My activities → Past; participants are notified | Pass |
+| 9 | Join / leave | Open Basketball Night → Join, then Leave → Undo | Count goes 3 → 4 → 3 → 4 of 6; "You're going" banner | Pass |
+| 10 | Group chat | Join an activity → Group chat → send a message | The message appears and is still there after a refresh | Pass |
+| 11 | Connections (2 students) | As Bakhrom, connect with Roman. In a private window as Roman, accept | Roman sees the request; Bakhrom gets "accepted" within about 10 seconds and Roman shows as Connected | Pass |
+| 12 | Notifications | As Roman, edit Basketball Night. As Bakhrom, open the bell | "Roman S. updated Basketball Night"; tapping it marks it read and opens the activity | Pass |
+| 13 | Privacy | Turn off "Show my interests", then view that profile as another student | Interests are hidden ("keeps their interests private") | Pass |
+| 14 | Errors | Stop the API server and reload | "Couldn't load activities" with a Try Again button | Pass |
+| 15 | Sign out | Profile → Sign out → confirm | Back to sign-in; the old session token no longer works | Pass |
+| 16 | Responsive | Use a phone width (390px) and a desktop width | Bottom navigation on phones and header navigation on desktop; no sideways scrolling | Pass |
 
-The frontend is deployed to GitHub Pages with the `gh-pages` package (`base: '/CS499/'` in `vite.config.js`):
+## Known Issues and Future Improvements
 
-```bash
-cd client
-npm run deploy    # builds, then publishes dist/ to the gh-pages branch
-```
+- **No hosted backend.** The GitHub Pages site runs in demo mode with sample data. Hosting the API (for example on Render with a managed PostgreSQL database) would make the public link fully functional.
+- **SQLite instead of PostgreSQL.** This works well for one server. Moving to PostgreSQL would mean replacing the model functions with `pg` queries; the routes and the frontend wouldn't need to change.
+- **Session token in localStorage.** This is simple, but readable by scripts on the page. An httpOnly cookie would be safer.
+- **No real UE single sign-on and no password reset.** Accounts use a UE email address and a password, and the email isn't verified.
+- **Updates use polling.** New messages and notifications appear within about 5–15 seconds; WebSockets would make them instant.
+- **Sample data dates age.** Run `npm run db:reset` to bring the sample activities back to upcoming dates.
+- **Future ideas:** activity reminders, profile photos, editing or deleting messages, reporting or blocking students, and an admin view for adding campus events.
 
-The production build has no `VITE_API_URL`, so the live site runs in demo mode. If the API is hosted later, set `VITE_API_URL` to its URL in `client/.env.production`, run `npm run deploy`, and add the Pages origin (`https://ez4b.github.io`) to the server's `CLIENT_ORIGIN`.
+## AI Use Statement
 
-### Known limitations
+I used **Claude** (Anthropic's AI assistant, through Claude Code in VS Code) throughout this project. It wrote a large share of the code, tests, and documentation from my requirements and feedback, and helped me debug. I reviewed the changes, ran the app and the tests myself, and asked it to explain any part I didn't understand.
 
-- **The backend isn't hosted.** The database-backed version runs locally, and the GitHub Pages site uses demo mode.
-- **No real login.** The app acts as a fixed demo student (`X-Demo-User-Id`), and nothing is secured.
-- **Only activities used the database at the end of Milestone 3.** Accounts, profiles, settings, connections, messages, and notifications were added to the database afterwards (see [Final Application](#final-application-complete-ue-connect)).
-- **Fixed sample dates.** Seed dates are set when the database is created, so they become "past" over time. `npm run db:reset` refreshes them.
-- **Server time zone.** Dates are compared in the server's local time zone, which is fine for a single-campus app.
-
-## Final Application: Complete UE Connect
-
-After Milestone 3, I finished the rest of the features from the Milestone 1 proposal and redesigned the interface around our CS 350 Figma prototype. The Figma screens guided the look and interaction style. The **feature scope comes from the Milestone 1 proposal**, so features the Figma doesn't show (Home, campus events, the map, settings, messaging, and sign-in) are all still here and styled the same way.
-
-When the Express API is running, **every module below is stored in SQLite**. The GitHub Pages site has no server, so it runs the same screens in demo mode with sample data (a yellow banner says so).
-
-### Modules
-
-| Module | What you can do |
-| --- | --- |
-| **Sign in / Sign up** | Sign in with a UE email, or tap one of the demo accounts. **Create an account** opens a "Set up your profile" form (name, UE email, class year, major, interests). Sign out is under Profile → Account. The session is remembered in the browser. |
-| **Home** | Greeting and quick-access tiles (Hosting, Joined, Connections, Unread). **Up next for you**. **Suggested for you**, matched to your interests ("Because you like Basketball") with a one-tap Join. Happening this week, campus events, and **People you may know** (students going to your activities or sharing your interests). |
-| **Explore** | Search, then tabs: **Activities** (category chips with icons, Up next, "N activities this week" rows that expand to show who's going and a Join button); **Events** (sample campus events with an Interested button); **Map** (tap a campus spot to see what's happening there); **People** (search by name, major, or interest; filter by Everyone, Connections, or Requests). |
-| **Activities** | Details with host, participants, and an "N of M going" bar. Join and Leave (with **Undo**). New activity form with the spots stepper and inline errors. Activity posted screen. **Manage activity** shows who joined and when, plus Edit and Cancel (with a confirmation sheet). My activities has Hosting, Joined, and Past tabs. |
-| **Messaging** | Conversation list (activity group chats plus direct messages), message history, and sending. "Message host" on activities, "Message" on profiles, and **New message**. Group chats are limited to the host and participants. |
-| **Connections** | Student profiles, **+ Connect → Pending ✕ → Connected**, accept or decline incoming requests, cancel a pending request, and remove a connection (each with a confirmation sheet). Your connection list is on your profile. |
-| **Notifications** | Bell with an unread count. Covers someone joining or leaving your activity, a host updating or canceling an activity you joined, new messages, connect requests, and accepted requests. Unread items are highlighted; tapping one marks it read and opens it. **Mark all as read** and **Clear all** are included. |
-| **Profile** | Name, class year · major, About, Interests, connect requests, Connections, My activities (Hosting, Joined, Past), Settings, and Account (sign out). Edit profile changes name, year, major, about, and interests. |
-| **Settings** | **Privacy:** show my profile in discovery, show my interests, show joined activities, allow direct messages, and activity group messages. **Notifications:** activity reminders, activity updates, new attendees, new messages, connections, and campus events. The **server enforces** them. For example, hidden students don't appear in People search, hidden interests aren't sent to other students, direct messages are blocked when turned off, and notifications you turned off aren't created. |
-
-Navigation follows the Milestone 1 wireframe: a bottom bar with **Home, Explore, a raised + Create button, Messages, and Profile**, plus a header with the UE Connect title, the notification bell, and a messages icon. On desktop (900px and wider), the links move into the header and the content stays in a centered column.
-
-### Additional API endpoints
-
-These are on top of the activity endpoints from Milestone 3, and they use the same JSON error format. Every route except `/auth` acts as the student in the `X-Demo-User-Id` header.
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/api/auth/login` | Demo sign-in by UE email (404 if there's no account, 400 if it isn't an `@evansville.edu` address) |
-| POST | `/api/auth/register` | Create a student account (409 if the email is taken) |
-| POST | `/api/auth/logout` | Sign out (204) |
-| GET | `/api/users` | People directory (respects "show in discovery" and "show interests") |
-| GET / PATCH | `/api/users/me` | Your account; update name, class year, major, bio, and interests |
-| GET / PATCH | `/api/users/me/settings` | Privacy and notification settings (`{ "showInterests": false }`) |
-| GET | `/api/users/:id` | A student's public profile plus your connection status with them |
-| GET | `/api/connections` | Your connections and requests (`connected`, `pending`, or `incoming`) |
-| POST | `/api/connections` | Send a request `{ userId }` (accepts it instead if they already asked you) |
-| POST | `/api/connections/:userId/accept` | Accept an incoming request |
-| DELETE | `/api/connections/:userId` | Cancel your request, decline theirs, or remove a connection |
-| GET | `/api/conversations` | Group chats for your activities, plus direct conversations, with the last message |
-| GET / POST | `/api/conversations/direct/:userId` | Direct message history, or send `{ text }` (403 if they turned off direct messages) |
-| GET / POST | `/api/conversations/activity/:activityId` | Group chat history, or send (403 unless you're the host or a participant) |
-| GET | `/api/notifications` | Your notifications and the unread count |
-| PATCH | `/api/notifications/:id` | Mark one read or unread `{ read: true }` |
-| POST | `/api/notifications/read-all` | Mark all as read |
-| DELETE | `/api/notifications` | Clear all |
-
-The activity routes now also create notifications. Joining or leaving notifies the host, and editing or canceling notifies everyone who joined.
-
-### Additional database tables
-
-| Table | Columns (keys and constraints) | Used for |
-| --- | --- | --- |
-| **user_interests** | `user_id` → users, `interest` (CHECK: one of the 10 interests); PK (user_id, interest) | Profile interests, Home suggestions, People search |
-| **user_settings** | `user_id` → users, `setting_key`, `enabled` (0 or 1); PK (user_id, setting_key) | Privacy and notification preferences. Only changed values are stored; defaults are in `db/settings.js` |
-| **connections** | `id`, `requester_id` → users, `addressee_id` → users, `status` (`pending` or `accepted`), `created_at`, `responded_at`; UNIQUE (requester, addressee); CHECK requester ≠ addressee | Connect requests and connections |
-| **messages** | `id`, `sender_id` → users, `recipient_id` → users **or** `activity_id` → activities (CHECK: exactly one), `body` (1–1000 characters), `created_at` | Direct messages and activity group chats |
-| **notifications** | `id`, `user_id` → users, `type` (CHECK: 7 types), `message`, `actor_id` → users, `activity_id` → activities, `is_read` (0 or 1), `created_at` | Notification list with read/unread state |
-
-These tables match the "Optional features may later need" list in the Milestone 1 data requirements: campus events, notifications, and user settings. Campus events are still sample data, as described below. The server creates the new tables automatically. Run `npm run db:reset` in `server/` to load the full sample data (connections, messages, and notifications for the demo accounts).
-
-### Trying the multi-student features
-
-Sign-in is **demo only**: there's no password, and the API trusts the `X-Demo-User-Id` header. It isn't secure, and real UE single sign-on would replace it. It does let you test features that involve two students for real:
-
-1. Sign in as **Bakhrom N.**, send Roman S. a connect request, and join Basketball Night.
-2. In a second browser (or after signing out), sign in as **Roman S.** (`rs001@evansville.edu`). His notifications show the request and the join. Accept the request and edit Basketball Night.
-3. Back as Bakhrom, within about 10 seconds the bell shows "Roman S. accepted your request" and "Roman S. updated Basketball Night", and Roman appears as **Connected**.
-
-The app checks for new notifications every 10 seconds, conversations every 15 seconds (an open chat every 5 seconds), connections every 15 seconds, and the directory and activities every 30 seconds. That keeps things current without WebSockets.
-
-### Feature status
-
-| Feature | Status |
-| --- | --- |
-| Activities: browse, search, filter, details, create, edit, cancel, join, leave, capacity, participant tracking, Hosting / Joined / Past | **Database-backed** |
-| Accounts: sign up, sign in, sign out, student profile structure | **Database-backed** (demo sign-in, not secure) |
-| Profile: name, class year, major, bio, interests, edit profile | **Database-backed** |
-| Privacy and notification settings (enforced by the server) | **Database-backed** |
-| Connections: request, accept, decline, cancel, remove, lists | **Database-backed** |
-| Messaging: direct messages, group chats, history, sending | **Database-backed** (refreshes by polling; no WebSockets) |
-| Notifications: activity, message, and connection events; read/unread; clear | **Database-backed** |
-| Home suggestions and "People you may know" | Computed in React from database data |
-| Campus events and the "Interested" button | Frontend sample data (not an official UE calendar) |
-| Campus map | Frontend drawing; activity locations come from the database |
-| Activity reminders (a scheduled reminder before an activity starts) | **Not implemented.** The setting is saved, but nothing sends reminders yet |
-| Profile photos | **Not implemented** (avatars show initials) |
-| GitHub Pages live site | Every screen works in **demo mode** with sample data in React state. In demo mode a sent connect request is accepted automatically after a few seconds, so the flow can be shown without a second student |
-
-### Testing
-
-- `cd server && npm test` runs **33 API tests**: 19 for activities (`tests/activities.test.js`) and 14 for accounts, profiles, settings, connections, messages, and notifications (`tests/social.test.js`). Each file uses its own temporary database.
-- `cd client && npm run lint && npm run build` runs oxlint and the production build.
+- **What I used it for:** turning our Figma prototype into React components, setting up the Express routes and SQLite schema, writing the API tests, adding bcrypt password hashing and session tokens, running accessibility checks, and writing this README.
+- **What I learned from it:**
+  - How the React app reaches the backend: `fetch` in `client/src/api/client.js`, the `VITE_API_URL` setting, and CORS.
+  - Why the tests use a temporary database (they set `DB_FILE` before the app loads).
+  - Why parameterized queries prevent SQL injection.
+  - How to diagnose problems like the "Could not reach the API" error, which turned out to be a CORS port mismatch when Vite moved to port 5174.
+- **What I did myself:** chose the project idea and features (Milestone 1 proposal), designed the Figma prototype with my CS 350 team, and decided on the scope and the database. I also ran and used the app throughout development, and reported problems I found, like the CORS error above.
+- **Testing:** the manual test plan was run against the local app. Claude also wrote browser-automation scripts to repeat those workflows, and ran the axe-core accessibility scan.
